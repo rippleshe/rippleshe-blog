@@ -6,16 +6,11 @@ import { spawn } from 'node:child_process';
 import {
   INBOX,
   createGardenNote,
-  createFolio,
   listGardenNotes,
-  readFolios,
   readLibrary,
-  removeFolio,
   removeGardenNote,
   removeLibraryItem,
   syncInbox,
-  updateFolio,
-  updateGalleryLayout,
   updateGardenNote,
   updateLibraryItem,
 } from './content-core.mjs';
@@ -104,33 +99,6 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { notes: await listGardenNotes() });
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/folios') {
-    return sendJson(res, 200, await readFolios());
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/folio') {
-    const body = await bodyJson(req);
-    if (!body) return sendJson(res, 400, { error: '无效的册页请求' });
-    try { return sendJson(res, 200, { folio: await createFolio(body) }); }
-    catch (error) { return sendJson(res, 400, { error: error.message }); }
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/folio/update') {
-    const body = await bodyJson(req);
-    if (!body?.id) return sendJson(res, 400, { error: '缺少册页标识' });
-    try {
-      const folio = await updateFolio(body.id, body);
-      return sendJson(res, folio ? 200 : 404, { folio, error: folio ? undefined : '没有找到这张册页' });
-    } catch (error) { return sendJson(res, 400, { error: error.message }); }
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/folio/delete') {
-    const body = await bodyJson(req);
-    if (!body?.id) return sendJson(res, 400, { error: '缺少册页标识' });
-    const folio = await removeFolio(body.id);
-    return sendJson(res, folio ? 200 : 404, { folio, error: folio ? undefined : '没有找到这张册页' });
-  }
-
   if (req.method === 'GET' && url.pathname === '/api/release') {
     return sendJson(res, 200, releaseJob);
   }
@@ -170,12 +138,6 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       return sendJson(res, 400, { error: error.message });
     }
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/gallery') {
-    const body = await bodyJson(req);
-    if (!Array.isArray(body?.items)) return sendJson(res, 400, { error: '无效的画廊编排' });
-    return sendJson(res, 200, { items: await updateGalleryLayout(body.items) });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/update') {

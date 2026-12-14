@@ -19,6 +19,12 @@
 - **Code & Technical Tokens (`--font-mono`):** system monospace stack
 - **Measure:** `42rem` for essays/letters; `32rem` centered for poetry/lyrics/dedications.
 
-## 3. Single Source of Truth
+## 3. Site Structure & Single Source of Truth
 
-All site identity, navigation, profile/now/uses/resume content, and GitHub configuration live in `src/data/site.json` (validated in `src/lib/site.ts`), never hardcoded inside `.astro` templates.
+Four top-level public destinations (`src/pages/`):
+- `/` — 首页（自述、近作与影像预览、`#github` 开源角落）
+- `/garden/` — 文章（《美与浪漫集》分篇与整本 PDF、平时随写、全文检索）
+- `/collection/` — 影像（按时间先后陈列的时间线横卷、按月缩略图与全屏检视）
+- `/guestbook/` — 聊聊（# 大厅熟人聊天频道；搭配受控私密主人页 `/visitors/`）
+
+All site identity, navigation, home copy, anthology metadata, chat copy, and GitHub configuration live in `src/data/site.json` (validated in `src/lib/site.ts`), and shared GitHub normalization/calendar logic lives in `src/lib/github-shared.ts`.

@@ -6,7 +6,6 @@ import sharp from 'sharp';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const INBOX = path.join(ROOT, 'content-inbox');
 const DATA_FILE = path.join(ROOT, 'src', 'data', 'library.json');
-const FOLIOS_FILE = path.join(ROOT, 'src', 'data', 'folios.json');
 const PHOTO_ROOT = path.join(ROOT, 'public', 'uploads', 'photos');
 const DOC_ROOT = path.join(ROOT, 'public', 'uploads', 'documents');
 const GARDEN_ROOT = path.join(ROOT, 'src', 'content', 'garden');
@@ -56,16 +55,6 @@ export async function readLibrary() {
   return JSON.parse(await fs.readFile(DATA_FILE, 'utf8'));
 }
 
-export async function readFolios() {
-  try { return JSON.parse(await fs.readFile(FOLIOS_FILE, 'utf8')); }
-  catch { return { version: 1, folios: [] }; }
-}
-
-async function writeFolios(data) {
-  data.folios.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.title.localeCompare(b.title, 'zh-CN'));
-  await fs.writeFile(FOLIOS_FILE, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
-}
-
 async function writeLibrary(data) {
   data.items.sort((a, b) => new Date(b.date).valueOf() - new Date(a.date).valueOf());
   await fs.writeFile(DATA_FILE, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
@@ -75,7 +64,6 @@ export async function syncInbox() {
   await Promise.all([fs.mkdir(INBOX, { recursive: true }), fs.mkdir(PHOTO_ROOT, { recursive: true }), fs.mkdir(DOC_ROOT, { recursive: true })]);
   const data = await readLibrary();
   const known = new Set(data.items.map((item) => item.sourceHash).filter(Boolean));
-  let nextGalleryOrder = Math.max(-1, ...data.items.filter((item) => item.type === 'photo').map((item) => Number.isFinite(item.galleryOrder) ? item.galleryOrder : -1)) + 1;
   const imported = [];
 
   for (const file of await allFiles(INBOX)) {
@@ -103,10 +91,7 @@ export async function syncInbox() {
       const info = await image.metadata();
       await image.clone().webp({ quality: 88 }).toFile(path.join(outDir, srcName));
       await image.clone().resize({ width: 900, withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(outDir, thumbName));
-      const ratio = info.width && info.height ? info.width / info.height : 1;
-      const gallerySize = ratio > 1.65 ? 'wide' : ratio < .78 ? 'narrow' : 'standard';
-      const galleryRatio = ratio > 1.8 ? 'cinematic' : ratio > 1.12 ? 'landscape' : ratio < .82 ? 'portrait' : 'square';
-      imported.push({ ...common, type: 'photo', src: `/uploads/photos/${year}/${srcName}`, thumb: `/uploads/photos/${year}/${thumbName}`, width: info.width, height: info.height, display: meta.display === 'contain' ? 'contain' : 'cover', galleryOrder: nextGalleryOrder++, gallerySize, galleryRatio });
+      imported.push({ ...common, type: 'photo', src: `/uploads/photos/${year}/${srcName}`, thumb: `/uploads/photos/${year}/${thumbName}`, width: info.width, height: info.height, display: meta.display === 'contain' ? 'contain' : 'cover' });
     } else {
       const outDir = path.join(DOC_ROOT, year);
       await fs.mkdir(outDir, { recursive: true });
@@ -137,46 +122,13 @@ export async function updateLibraryItem(id, patch) {
   if (patch.date) item.date = parseDate(patch.date, new Date(item.date)).toISOString();
   if (Array.isArray(patch.tags)) item.tags = patch.tags.map((tag) => String(tag).trim()).filter(Boolean);
   if (typeof patch.featured === 'boolean') item.featured = patch.featured;
-  if (patch.publish === false && item.publish !== false) await assertCanHideFromPublicFolio('library', id);
   if (typeof patch.publish === 'boolean') item.publish = patch.publish;
   if (item.type === 'photo' && (patch.display === 'cover' || patch.display === 'contain')) item.display = patch.display;
-  if (item.type === 'photo' && ['narrow', 'standard', 'wide', 'hero'].includes(patch.gallerySize)) item.gallerySize = patch.gallerySize;
-  if (item.type === 'photo' && ['portrait', 'square', 'landscape', 'cinematic'].includes(patch.galleryRatio)) item.galleryRatio = patch.galleryRatio;
   await writeLibrary(data);
   return item;
 }
 
-export async function updateGalleryLayout(layout) {
-  if (!Array.isArray(layout)) return [];
-  const data = await readLibrary();
-  const photoMap = new Map(data.items.filter((item) => item.type === 'photo').map((item) => [item.id, item]));
-  layout.forEach((entry, index) => {
-    const item = photoMap.get(entry?.id);
-    if (!item) return;
-    item.galleryOrder = index;
-    if (['narrow', 'standard', 'wide', 'hero'].includes(entry.gallerySize)) item.gallerySize = entry.gallerySize;
-    if (['portrait', 'square', 'landscape', 'cinematic'].includes(entry.galleryRatio)) item.galleryRatio = entry.galleryRatio;
-  });
-  await writeLibrary(data);
-  return layout.filter((entry) => photoMap.has(entry?.id));
-}
-
-async function assertCanHideFromPublicFolio(source, ref) {
-  const data = await readFolios();
-  const normalized = String(ref || '').replace(/\.md$/i, '');
-  const folio = data.folios.find((entry) => entry.publish !== false && (entry.items || []).some((item) => item.source === source && String(item.ref).replace(/\.md$/i, '') === normalized));
-  if (folio) throw new Error(`《${folio.title}》还在日录里夹着这项内容。先把它从册页抽出来，或先收起整张册页。`);
-}
-
-async function assertNotBoundToFolio(source, ref) {
-  const data = await readFolios();
-  const normalized = String(ref || '').replace(/\.md$/i, '');
-  const folio = data.folios.find((entry) => (entry.items || []).some((item) => item.source === source && String(item.ref).replace(/\.md$/i, '') === normalized));
-  if (folio) throw new Error(`《${folio.title}》还夹着这项内容。先从那一页抽出来。`);
-}
-
 export async function removeLibraryItem(id) {
-  await assertNotBoundToFolio('library', id);
   const data = await readLibrary();
   const index = data.items.findIndex((entry) => entry.id === id);
   if (index < 0) return null;
@@ -310,14 +262,12 @@ export async function updateGardenNote(id, input) {
   if (!match) throw new Error('这篇文字的 frontmatter 无法识别。');
   const body = String(input.body || '').replace(/\r\n?/g, '\n').trim();
   if (!body) throw new Error('正文还没有写。');
-  if (input.publish === false) await assertCanHideFromPublicFolio('garden', id);
   const front = patchFrontmatter(match[1], { ...input, updated: localDateString() });
   await fs.writeFile(file, '---\n' + front + '\n---\n' + body + '\n', 'utf8');
   return parseGardenNote(file, await fs.readFile(file, 'utf8'));
 }
 
 export async function removeGardenNote(id) {
-  await assertNotBoundToFolio('garden', id);
   const file = gardenNotePath(id);
   if (!file) return null;
   try {
@@ -406,86 +356,6 @@ export async function createGardenNote(input) {
     tags,
     href: relHref,
   };
-}
-
-function normalizeFolioItems(items) {
-  const seen = new Set();
-  return (Array.isArray(items) ? items : []).flatMap((item) => {
-    const source = item?.source === 'garden' ? 'garden' : item?.source === 'library' ? 'library' : '';
-    const ref = String(item?.ref || '').replace(/\.md$/i, '').trim();
-    const key = source && ref ? source + ':' + ref : '';
-    if (!key || seen.has(key)) return [];
-    seen.add(key);
-    return [{ source, ref }];
-  });
-}
-
-async function ensureFolioItemsVisible(items) {
-  const [library, notes] = await Promise.all([readLibrary(), listGardenNotes()]);
-  const libraryMap = new Map(library.items.map((item) => [item.id, item]));
-  const noteMap = new Map(notes.map((note) => [String(note.id).replace(/\.md$/i, ''), note]));
-  for (const item of items) {
-    if (item.source === 'library' && libraryMap.get(item.ref)?.publish === false) throw new Error('这张册页里还有一项素材没有上架。把它放回藏册，或先收起册页。');
-    if (item.source === 'garden' && noteMap.get(item.ref)?.publish === false) throw new Error('这张册页里还有一篇文字没有公开。把它放回芳洲，或先收起册页。');
-  }
-}
-
-function ensureFolioItemsAvailable(data, items, ignoreId = '') {
-  const used = new Map();
-  for (const folio of data.folios) {
-    if (folio.id === ignoreId) continue;
-    for (const item of folio.items || []) used.set(`${item.source}:${String(item.ref).replace(/\.md$/i, '')}`, folio.title);
-  }
-  const conflict = items.find((item) => used.has(`${item.source}:${item.ref}`));
-  if (conflict) throw new Error(`这项已经夹在《${used.get(`${conflict.source}:${conflict.ref}`)}》里。先从那一页抽出来。`);
-}
-
-export async function createFolio(input) {
-  const data = await readFolios();
-  const title = String(input.title || '').trim();
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(input.date || '')) ? String(input.date) : localDateString();
-  const intro = String(input.intro || '').trim();
-  const items = normalizeFolioItems(input.items);
-  if (!title) throw new Error('册页还没有名字。');
-  if (items.length < 2) throw new Error('至少选两项内容，才值得收成一页。');
-  ensureFolioItemsAvailable(data, items);
-  if (input.publish !== false) await ensureFolioItemsVisible(items);
-  const base = safeSlug(date + '-' + title).toLowerCase();
-  let id = base;
-  let counter = 2;
-  while (data.folios.some((folio) => folio.id === id)) id = base + '-' + counter++;
-  const folio = { id, title, date, intro, publish: input.publish !== false, items };
-  data.folios.push(folio);
-  await writeFolios(data);
-  return folio;
-}
-
-export async function updateFolio(id, input) {
-  const data = await readFolios();
-  const folio = data.folios.find((item) => item.id === id);
-  if (!folio) return null;
-  if (String(input.title || '').trim()) folio.title = String(input.title).trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(String(input.date || ''))) folio.date = String(input.date);
-  if ('intro' in input) folio.intro = String(input.intro || '').trim();
-  if (typeof input.publish === 'boolean') folio.publish = input.publish;
-  if (Array.isArray(input.items)) {
-    const items = normalizeFolioItems(input.items);
-    if (items.length < 2) throw new Error('册页至少要保留两项内容。');
-    ensureFolioItemsAvailable(data, items, folio.id);
-    folio.items = items;
-  }
-  if (folio.publish !== false) await ensureFolioItemsVisible(folio.items);
-  await writeFolios(data);
-  return folio;
-}
-
-export async function removeFolio(id) {
-  const data = await readFolios();
-  const index = data.folios.findIndex((folio) => folio.id === id);
-  if (index < 0) return null;
-  const [folio] = data.folios.splice(index, 1);
-  await writeFolios(data);
-  return folio;
 }
 
 export { INBOX };

@@ -8,12 +8,9 @@
   },
   "scripts": {
     "dev": "astro dev --host 127.0.0.1 --port 4173",
-    "garden": "node scripts/garden.mjs",
     "check": "astro check",
     "build": "node scripts/content-audit.mjs && astro check && astro build && node scripts/package-edgeone.mjs",
     "preview": "astro preview",
-    "images": "node scripts/process-images.mjs",
-    "content:sync": "node scripts/sync-content.mjs",
     "content:lianyiji": "node scripts/sync-lianyiji.mjs",
     "fonts:subset": "node scripts/subset-fonts.mjs",
     "studio": "node scripts/studio.mjs",

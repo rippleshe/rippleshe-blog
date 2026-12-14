@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import GitHubCorner from '../components/GitHubCorner.astro';
 import { getCollection } from 'astro:content';
 import { excerptOf, formatDate, gardenUrl, titleOf } from '../lib/content';
-import { formatLibraryDate, galleryPhotos } from '../lib/library';
+import { formatLibraryDate, photos } from '../lib/library';
 import { site } from '../lib/site';
 
 const posts = (await getCollection('garden', ({ data }) => data.publish)).sort(
@@ -11,7 +11,7 @@ const posts = (await getCollection('garden', ({ data }) => data.publish)).sort(
 );
 
 const recentPosts = posts.slice(0, 5);
-const recentPhotos = galleryPhotos.slice(0, 4);
+const recentPhotos = photos.slice(0, 4);
 ---
 <BaseLayout title={site.brand.name} description={site.brand.description}>
   <div class="shell page-shell home-page">
@@ -24,7 +24,7 @@ const recentPhotos = galleryPhotos.slice(0, 4);
 
         <div class="home-actions">
           <a class="btn btn-primary" href="/garden/">去看文章 ({posts.length})</a>
-          <a class="btn" href="/collection/">逛影像时间线 ({galleryPhotos.length})</a>
+          <a class="btn" href="/collection/">逛影像时间线 ({photos.length})</a>
           <a class="btn" href="/guestbook/">来聊聊</a>
         </div>
       </div>

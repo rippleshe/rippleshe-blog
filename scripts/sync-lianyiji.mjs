@@ -5,7 +5,6 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const SOURCE_JSON = 'D:/23661/桌面/涟漪集/作品编排.json';
 const GARDEN_ROOT = path.join(ROOT, 'src', 'content', 'garden');
 const TARGET_DIR = path.join(GARDEN_ROOT, '美与浪漫');
-const LEGACY_DIR = path.join(GARDEN_ROOT, '美雨浪漫');
 
 const ALIAS_MAP = new Map([
   ['欢宴之前', '欢宴之前·小说片段'],
@@ -222,7 +221,6 @@ if (checkOnly) {
 
 await fs.mkdir(TARGET_DIR, { recursive: true });
 
-const writtenFiles = new Set();
 for (const work of works) {
   const lookupTitle = ALIAS_MAP.get(work.title) || work.title;
   const existing = existingMeta.get(work.title) || existingMeta.get(lookupTitle);
@@ -230,16 +228,6 @@ for (const work of works) {
   const targetPath = path.join(TARGET_DIR, filename);
   const markdown = buildMarkdown(work, existing);
   await fs.writeFile(targetPath, markdown, 'utf8');
-  writtenFiles.add(path.resolve(targetPath));
-}
-
-// Clean up legacy typo folder and migrated root files that now live inside 美与浪漫/
-await fs.rm(LEGACY_DIR, { recursive: true, force: true });
-for (const legacyRoot of ['12月份的回信.md', '半夜随笔-奇思妙想.md', '菜园子革命.md']) {
-  const full = path.resolve(GARDEN_ROOT, legacyRoot);
-  if (!writtenFiles.has(full)) {
-    await fs.rm(full, { force: true });
-  }
 }
 
 console.log(JSON.stringify({ synced: works.length, targetDir: 'src/content/garden/美与浪漫' }, null, 2));

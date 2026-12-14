@@ -1,10 +1,8 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import GardenLayout from '../../layouts/GardenLayout.astro';
-import RedirectPage from '../../components/RedirectPage.astro';
 import { titleOf, gardenUrl, formatDate, type GardenEntry } from '../../lib/content';
 import { libraryItems, formatLibraryDate } from '../../lib/library';
-import { publicFolios, folioUrl } from '../../lib/folios';
 
 type RelatedLeaf = { entry: GardenEntry; sharedTags: string[] };
 
@@ -12,7 +10,7 @@ export async function getStaticPaths() {
   const entries = (await getCollection('garden', ({ data }) => data.publish))
     .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf() || titleOf(a).localeCompare(titleOf(b), 'zh-CN'));
 
-  const canonicalRoutes = entries.map((entry, index) => {
+  return entries.map((entry, index) => {
     const ownTags = new Set(entry.data.tags);
     const related: RelatedLeaf[] = entries
       .filter((other) => other.id !== entry.id)
@@ -35,65 +33,23 @@ export async function getStaticPaths() {
         related,
         olderEntry: entries[index - 1],
         newerEntry: entries[index + 1],
-        redirectTo: undefined as string | undefined,
       },
     };
   });
-
-  // Preserve old typo folder (美雨浪漫/*) and migrated slugs as static redirects
-  const byTitle = new Map(entries.map((entry) => [titleOf(entry), entry]));
-  const legacyPairs: Array<[string, string]> = [];
-  for (const entry of entries) {
-    const slug = entry.id.replace(/\.mdx?$/, '');
-    if (slug.startsWith('美与浪漫/')) {
-      legacyPairs.push([slug.replace(/^美与浪漫\//, '美雨浪漫/'), gardenUrl(entry)]);
-    }
-  }
-  const extraLegacyAliases: Array<[string, string]> = [
-    ['12月份的回信', '12月份的回信'],
-    ['菜园子革命', '菜园子革命'],
-    ['半夜随笔-奇思妙想', '半夜随笔·奇思妙想'],
-    ['美雨浪漫/半夜随笔-奇思妙想', '半夜随笔·奇思妙想'],
-    ['美雨浪漫/欢宴之前·小说片段', '欢宴之前'],
-    ['美雨浪漫/晴窗初启墨光新，旧卷重开自有春。', '赠句二首'],
-  ];
-  for (const [oldSlug, targetTitle] of extraLegacyAliases) {
-    const target = byTitle.get(targetTitle);
-    if (target) legacyPairs.push([oldSlug, gardenUrl(target)]);
-  }
-
-  const seenSlugs = new Set(canonicalRoutes.map((r) => r.params.slug));
-  const redirectRoutes = legacyPairs
-    .filter(([oldSlug]) => !seenSlugs.has(oldSlug))
-    .map(([oldSlug, targetUrl]) => ({
-      params: { slug: oldSlug },
-      props: {
-        entry: undefined,
-        related: [] as RelatedLeaf[],
-        olderEntry: undefined,
-        newerEntry: undefined,
-        redirectTo: targetUrl,
-      },
-    }));
-
-  return [...canonicalRoutes, ...redirectRoutes];
 }
 
 interface Props {
-  entry?: CollectionEntry<'garden'>;
+  entry: CollectionEntry<'garden'>;
   related: RelatedLeaf[];
   olderEntry?: CollectionEntry<'garden'>;
   newerEntry?: CollectionEntry<'garden'>;
-  redirectTo?: string;
 }
 
-const { entry, related, olderEntry, newerEntry, redirectTo } = Astro.props;
+const { entry, related, olderEntry, newerEntry } = Astro.props;
 
-const rendered = entry ? await render(entry) : null;
-const Content = rendered?.Content;
-const headings = rendered?.headings ?? [];
+const { Content, headings } = await render(entry);
 
-const plainBody = String(entry?.body ?? '')
+const plainBody = String(entry.body ?? '')
   .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1')
   .replace(/[#>*_`~-]/g, ' ')
   .trim();
@@ -107,50 +63,36 @@ function dayKey(value: Date | string) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-const entryRef = entry ? entry.id.replace(/\.mdx?$/, '') : '';
-const sameDayMedia = entry ? libraryItems.filter((item) => dayKey(item.date) === dayKey(entry.data.date)).slice(0, 2) : [];
+const sameDayMedia = libraryItems.filter((item) => dayKey(item.date) === dayKey(entry.data.date)).slice(0, 2);
 const relatedShown = related.slice(0, Math.max(0, 3 - sameDayMedia.length));
-const boundFolio = entry
-  ? publicFolios.find((folio) => folio.items.some((item) => item.source === 'garden' && item.ref === entryRef))
-  : undefined;
-const hasEchoes = Boolean(boundFolio || sameDayMedia.length || relatedShown.length);
+const hasEchoes = Boolean(sameDayMedia.length || relatedShown.length);
 ---
-{redirectTo ? (
-  <RedirectPage to={redirectTo} title="文章跳转" note="该篇目已整理进新目录，正在跳转。" />
-) : entry && Content ? (
-  <GardenLayout
-    title={titleOf(entry)}
-    date={entry.data.date}
-    dateDisplay={entry.data.dateDisplay}
-    updated={entry.data.updated}
-    kind={entry.data.kind}
-    layout={entry.data.layout}
-    tags={entry.data.tags}
-    description={entry.data.description}
-    epigraph={entry.data.epigraph}
-    editorialNote={entry.data.editorialNote}
-    lang={entry.data.lang}
-    headings={headings}
-    wordCount={wordCount}
-    readingMinutes={readingMinutes}
-  >
-    <Content />
-    <Fragment slot="after-prose">
-      {hasEchoes && (
-        <section class="reading-echoes" aria-labelledby="reading-echoes-title">
-          <header class="reading-echoes-head">
-            <h2 id="reading-echoes-title">相关内容</h2>
-            <p>同一天的照片，或者贴着相似标签的其他文章。</p>
-          </header>
+<GardenLayout
+  title={titleOf(entry)}
+  date={entry.data.date}
+  dateDisplay={entry.data.dateDisplay}
+  updated={entry.data.updated}
+  kind={entry.data.kind}
+  layout={entry.data.layout}
+  tags={entry.data.tags}
+  description={entry.data.description}
+  epigraph={entry.data.epigraph}
+  editorialNote={entry.data.editorialNote}
+  lang={entry.data.lang}
+  headings={headings}
+  wordCount={wordCount}
+  readingMinutes={readingMinutes}
+>
+  <Content />
+  <Fragment slot="after-prose">
+    {hasEchoes && (
+      <section class="reading-echoes" aria-labelledby="reading-echoes-title">
+        <header class="reading-echoes-head">
+          <h2 id="reading-echoes-title">相关内容</h2>
+          <p>同一天的照片，或者贴着相似标签的其他文章。</p>
+        </header>
 
-          {boundFolio && (
-            <a class="reading-folio-backlink" href={folioUrl(boundFolio)}>
-              <span>收录于册页《{boundFolio.title}》</span>
-              <small>{boundFolio.date} · {boundFolio.items.length} 项内容 →</small>
-            </a>
-          )}
-
-          <div class="reading-echo-grid">
+        <div class="reading-echo-grid">
             {sameDayMedia.map((item) =>
               item.type === 'photo' ? (
                 <a class="reading-echo reading-echo-photo" href="/collection/">
@@ -178,33 +120,32 @@ const hasEchoes = Boolean(boundFolio || sameDayMedia.length || relatedShown.leng
                 </span>
               </a>
             ))}
-          </div>
-        </section>
-      )}
+        </div>
+      </section>
+    )}
 
-      {(olderEntry || newerEntry) && (
-        <nav class="reading-time-trail" aria-label="上下篇阅读">
-          {olderEntry ? (
-            <a href={gardenUrl(olderEntry)} class="reading-time-link">
-              <small>← 更早一篇 · {formatDate(olderEntry.data.date, olderEntry.data.dateDisplay)}</small>
-              <b>{titleOf(olderEntry)}</b>
-            </a>
-          ) : (
-            <span />
-          )}
-          {newerEntry ? (
-            <a href={gardenUrl(newerEntry)} class="reading-time-link reading-time-newer">
-              <small>更新一篇 · {formatDate(newerEntry.data.date, newerEntry.data.dateDisplay)} →</small>
-              <b>{titleOf(newerEntry)}</b>
-            </a>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
-    </Fragment>
-  </GardenLayout>
-) : null}
+    {(olderEntry || newerEntry) && (
+      <nav class="reading-time-trail" aria-label="上下篇阅读">
+        {olderEntry ? (
+          <a href={gardenUrl(olderEntry)} class="reading-time-link">
+            <small>← 更早一篇 · {formatDate(olderEntry.data.date, olderEntry.data.dateDisplay)}</small>
+            <b>{titleOf(olderEntry)}</b>
+          </a>
+        ) : (
+          <span />
+        )}
+        {newerEntry ? (
+          <a href={gardenUrl(newerEntry)} class="reading-time-link reading-time-newer">
+            <small>更新一篇 · {formatDate(newerEntry.data.date, newerEntry.data.dateDisplay)} →</small>
+            <b>{titleOf(newerEntry)}</b>
+          </a>
+        ) : (
+          <span />
+        )}
+      </nav>
+    )}
+  </Fragment>
+</GardenLayout>
 
 <style>
   .reading-echoes {
@@ -232,24 +173,6 @@ const hasEchoes = Boolean(boundFolio || sameDayMedia.length || relatedShown.leng
   .reading-echoes-head p {
     margin: 0;
     color: var(--ink-muted);
-    font-size: var(--text-xs);
-  }
-
-  .reading-folio-backlink {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 0.85rem 1rem;
-    margin-bottom: var(--space-3);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--bg-elevated);
-    font-size: var(--text-sm);
-  }
-
-  .reading-folio-backlink small {
-    color: var(--accent);
     font-size: var(--text-xs);
   }
 
