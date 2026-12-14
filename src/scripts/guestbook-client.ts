@@ -225,11 +225,11 @@ function setAuthMode(mode:'register'|'login') {
   loginForm.hidden = isRegister;
   tabRegister.classList.toggle('active', isRegister);
   tabLogin.classList.toggle('active', !isRegister);
-  if (heading) heading.textContent = profileSetupMode ? '认下这张来客签' : (isRegister ? '来客登记' : '回来这一页');
-  registerStatus.textContent = profileSetupMode ? '邮箱已经验证。再认一个门牌和昵称，这张来客签就完整了。' : '';
+  if (heading) heading.textContent = profileSetupMode ? '补全你的昵称' : (isRegister ? '加入聊聊' : '老朋友登录');
+  registerStatus.textContent = profileSetupMode ? '邮箱已经验证。设置用户名和昵称就可以说话了。' : '';
   loginStatus.textContent = '';
   tabLogin.hidden = profileSetupMode;
-  tabRegister.textContent = profileSetupMode ? '补完来客签' : '第一次来';
+  tabRegister.textContent = profileSetupMode ? '补全昵称' : '第一次来';
   const registerEmail = registerForm.querySelector<HTMLInputElement>('input[name="email"]');
   const registerPassword = registerForm.querySelector<HTMLInputElement>('input[name="password"]');
   const registerPasswordLabel = registerPassword?.closest<HTMLElement>('[data-password-field]');
@@ -256,13 +256,13 @@ function renderSession() {
   signedOut.hidden = logged;
   signedIn.hidden = !logged;
   if (!currentUser) {
-    sessionMark.textContent = backend?.kind === 'closed' ? 'GUESTBOOK / CLOSED' : 'GUEST / UNKNOWN';
+    sessionMark.textContent = backend?.kind === 'closed' ? '频道未开启' : '旁听中';
     return;
   }
   profileName.textContent = `${currentUser.nickname} · @${currentUser.username}`;
-  profileGreeting.textContent = currentUser.greeting || '今天也来水边坐一会儿。';
+  profileGreeting.textContent = currentUser.greeting || '在线中';
   avatar.textContent = initials(currentUser.nickname || currentUser.username);
-  sessionMark.textContent = `VISITOR / ${String(currentUser.id).slice(0,8).toUpperCase()}`;
+  sessionMark.textContent = `在线 · ${currentUser.nickname}`;
 }
 
 function createMessageCard(message:GuestMessage, index:number) {
@@ -279,15 +279,21 @@ function createMessageCard(message:GuestMessage, index:number) {
   const nickname = document.createElement('b'); nickname.textContent = message.nickname;
   const username = document.createElement('small'); username.textContent = `@${message.username}`;
   names.append(nickname, username); identity.append(mark, names);
-  const indexLabel = document.createElement('span');
-  indexLabel.className = 'guest-note-index';
-  indexLabel.textContent = `NOTE / ${String(message.id).slice(-6).toUpperCase()}`;
-  top.append(identity, indexLabel);
+  const time = document.createElement('time');
+  time.className = 'guest-note-index';
+  time.dateTime = message.created_at;
+  time.textContent = formatDate(message.created_at);
+  top.append(identity, time);
   const body = document.createElement('p'); body.className = 'guest-note-body'; body.textContent = message.body;
-  const foot = document.createElement('div'); foot.className = 'guest-note-foot';
-  const greeting = document.createElement('span'); greeting.textContent = message.greeting ? `“${message.greeting}”` : '来过，便有回声。';
-  const time = document.createElement('time'); time.dateTime = message.created_at; time.textContent = formatDate(message.created_at);
-  foot.append(greeting, time); article.append(top, body, foot);
+  article.append(top, body);
+  if (message.greeting) {
+    const foot = document.createElement('div');
+    foot.className = 'guest-note-foot';
+    const greeting = document.createElement('span');
+    greeting.textContent = message.greeting;
+    foot.append(greeting);
+    article.append(foot);
+  }
   return article;
 }
 
@@ -296,7 +302,7 @@ function renderMessages(messages:GuestMessage[]) {
   if (!messages.length) {
     const empty = document.createElement('p');
     empty.className = 'guestbook-wall-empty';
-    empty.textContent = '第一张笺还是空的。注册或登录后，可以在上面留下第一句话。';
+    empty.textContent = '频道里还安静着，做第一个冒泡说话的人吧。';
     wall.append(empty);
     return;
   }
@@ -310,7 +316,7 @@ async function refreshWall() {
     visitorCount.textContent = String(data.stats.visitors).padStart(2,'0');
     messageCount.textContent = String(data.stats.messages).padStart(2,'0');
   } catch {
-    wall.innerHTML = '<div class="guestbook-wall-empty"><p>水面暂静。等风过去，再来读这一页。</p></div>';
+    wall.innerHTML = '<p class="guestbook-wall-empty">暂未连上聊天频道，刷新或稍后再来看看。</p>';
   }
 }
 

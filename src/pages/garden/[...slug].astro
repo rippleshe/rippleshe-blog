@@ -116,7 +116,7 @@ const boundFolio = entry
 const hasEchoes = Boolean(boundFolio || sameDayMedia.length || relatedShown.length);
 ---
 {redirectTo ? (
-  <RedirectPage to={redirectTo} title="芳洲篇目" note="该篇目已迁入新目录，正在跳转。" />
+  <RedirectPage to={redirectTo} title="文章跳转" note="该篇目已整理进新目录，正在跳转。" />
 ) : entry && Content ? (
   <GardenLayout
     title={titleOf(entry)}
@@ -139,8 +139,8 @@ const hasEchoes = Boolean(boundFolio || sameDayMedia.length || relatedShown.leng
       {hasEchoes && (
         <section class="reading-echoes" aria-labelledby="reading-echoes-title">
           <header class="reading-echoes-head">
-            <h2 id="reading-echoes-title">旁页与同题</h2>
-            <p>同日记录，或来自相同的意象标签。</p>
+            <h2 id="reading-echoes-title">相关内容</h2>
+            <p>同一天的照片，或者贴着相似标签的其他文章。</p>
           </header>
 
           {boundFolio && (
@@ -153,7 +153,7 @@ const hasEchoes = Boolean(boundFolio || sameDayMedia.length || relatedShown.leng
           <div class="reading-echo-grid">
             {sameDayMedia.map((item) =>
               item.type === 'photo' ? (
-                <a class="reading-echo reading-echo-photo" href={`/collection/#media-${item.id}`}>
+                <a class="reading-echo reading-echo-photo" href="/collection/">
                   <img src={item.thumb || item.src} alt={item.title} width={160} height={120} loading="lazy" />
                   <span>
                     <small>同日影像 · {formatLibraryDate(item.date)}</small>

@@ -1,27 +1,36 @@
 {
   "brand": {
     "name": "Rippleshe",
-    "subtitle": "水边纸页",
+    "seal": "余",
+    "subtitle": "小收藏室",
     "domain": "rippleshe.cyou",
     "since": 2022,
     "author": "rippleshe",
-    "surnameNote": "Ripple 是水面散开的涟漪，She 是姓氏“佘”。",
-    "description": "一些舍不得散去的文字、照片，和随手写成的程序。"
+    "description": "Rippleshe 的个人小收藏：随手写的文章与诗、按时间排的照片、低调的 GitHub 角落，还有给熟人说话的小频道。"
   },
-  "preface": {
-    "heading": "把一些舍不得散去的日子，轻轻拢在这几页里。",
+  "home": {
+    "heading": "这里只是我的一个私人小收藏室，主要给认识的人慢慢翻看。",
     "paragraphs": [
-      "有时是一朵花，有时是一场雨；有时只是风经过，心里便起了涟漪。写下来的时候，未必想过要留下什么。多年后重读，才发现那些微小的欢喜与迟疑，还在字里等着。",
-      "兰芷在纸边生长，芙蓉照着水。愿你翻到某一页时，恰好遇见属于你的那一圈涟漪。"
+      "我是余，在中南念工科。平时会在宿舍、图书馆和岳麓山之间兜圈，顺手写一点短诗、随笔、给朋友的长信，或者折腾几个自己觉得好用的小工具。",
+      "写下的文章与诗、按时间收的照片、GitHub 上的小进展，还有给熟人留话的小聊天频道，都收在这一页里，想到哪就逛到哪。"
     ],
-    "epigraph": "河水追逐月亮，可月光一直在水里。"
+    "githubNote": "算不上什么了不起的开源项目，更多是自己用得顺手的小实验。但还是想看它们什么时候顺手涨了一颗星，或者哪天又点亮了几格绿点。"
+  },
+  "anthology": {
+    "title": "《美与浪漫集》",
+    "pdfUrl": "/books/美与浪漫集.pdf",
+    "note": "从高中到大学写下并重新校订成册的 45 篇诗、词、随笔与书信。可以按篇目直接读，也能整本下载 PDF。"
+  },
+  "chat": {
+    "title": "聊聊",
+    "lead": "不用端着，把它当成一个熟悉的小聊天频道就好——留一句近况、吐槽刚读的书，或者单纯冒个泡。",
+    "note": "第一次登门验证过邮箱设好密码后，以后直接回来发言；邮箱只在门后存作凭据，墙上只露昵称。"
   },
   "nav": [
-    { "href": "/garden/", "label": "芳洲" },
-    { "href": "/collection/", "label": "藏册" },
-    { "href": "/works/", "label": "造物" },
-    { "href": "/about/", "label": "关于" },
-    { "href": "/guestbook/", "label": "留字" }
+    { "href": "/", "label": "首页" },
+    { "href": "/garden/", "label": "文章" },
+    { "href": "/collection/", "label": "影像" },
+    { "href": "/guestbook/", "label": "聊聊" }
   ],
   "github": {
     "username": "rippleshe",
@@ -29,55 +38,15 @@
     "hideTopic": "rippleshe-hide",
     "featureTopics": ["featured", "showcase"]
   },
-  "about": {
-    "intro": "一边写算法与工程，一边留住湖湘的风物、读书随想与散落的诗行。",
-    "bio": [
-      "习惯从底层机理把一件事理顺，也喜欢把工具打磨得克制而称手。写过的东西涵盖科研数据绘图、文档排版工具、音视频小工具和若干实验性想法。",
-      "技术之外，在文字里记录山水、雨夜、读书笔记和日常片刻。所有的诗、词、随笔和信件都以《美与浪漫集》为底本长期校订。"
-    ],
-    "now": [
-      {
-        "title": "个人数字花园重构",
-        "note": "围绕《美与浪漫集》重新梳理文字版式与阅读体验，去掉冗余装饰，让公开项目直接由 GitHub 同步。"
-      },
-      {
-        "title": "科研绘图与自动化工具",
-        "note": "持续打磨科研可视化工作流与日常顺手的小工具，关注清晰度、可复现与零配置体验。"
-      },
-      {
-        "title": "行旅记录与图文日记",
-        "note": "把散步、山径与阴晴光影按时间存进藏册，留给后来翻看。"
-      }
-    ],
-    "uses": [
-      {
-        "group": "写作与排版",
-        "items": ["XeLaTeX / 霞鹜新致宋 / 霞鹜文楷 / EB Garamond", "Markdown 与本地工作流脚本"]
-      },
-      {
-        "group": "研发与日常环境",
-        "items": ["Python 科学计算与绘图栈", "TypeScript / Node.js / Astro", "Git / VS Code / 机械键盘"]
-      },
-      {
-        "group": "记录与影像",
-        "items": ["随手拍下的日常与山路风物", "案头手稿与散页草图"]
-      }
-    ],
-    "resume": {
-      "location": "湖南 · 中国",
-      "focus": "科研可视化 · 桌面与 Web 工具 · 数字花园",
-      "educationAndPractice": "聚焦数据可视化规范、实用工具软件与跨平台界面工程，开源仓库全部托管于 GitHub。"
-    }
-  },
   "footer": {
-    "note": "水波微澜，草木自深。",
+    "note": "写字、拍照、慢慢造点东西，留给认识的人看。",
     "links": [
-      { "href": "/garden/", "label": "芳洲" },
-      { "href": "/collection/", "label": "藏册" },
-      { "href": "/works/", "label": "造物" },
-      { "href": "/about/", "label": "关于" },
-      { "href": "/guestbook/", "label": "留字" },
-      { "href": "https://github.com/rippleshe", "label": "GitHub", "external": true }
+      { "href": "/", "label": "首页" },
+      { "href": "/garden/", "label": "文章" },
+      { "href": "/collection/", "label": "影像" },
+      { "href": "/#github", "label": "GitHub 角落" },
+      { "href": "/guestbook/", "label": "聊聊" },
+      { "href": "/books/美与浪漫集.pdf", "label": "美与浪漫集 PDF", "external": true }
     ]
   }
 }

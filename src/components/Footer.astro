@@ -1,5 +1,4 @@
 ---
-import Ornament from './Ornament.astro';
 import { site } from '../lib/site';
 
 const currentYear = new Date().getFullYear();
@@ -8,7 +7,6 @@ const yearSpan = currentYear > site.brand.since ? `${site.brand.since}–${curre
 <footer class="site-footer">
   <div class="shell footer-inner">
     <div class="footer-colophon">
-      <Ornament variant="title-ripple" />
       <p>{site.footer.note}</p>
       <small>
         <span translate="no">{site.brand.name}</span> · {yearSpan} · {site.brand.domain}

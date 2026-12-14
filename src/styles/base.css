@@ -329,11 +329,13 @@ html[data-theme='night'] .btn-primary:hover {
 }
 
 .btn:disabled,
-.btn-primary:disabled {
+.btn-primary:disabled,
+html[data-theme='night'] .btn:disabled,
+html[data-theme='night'] .btn-primary:disabled {
   background: var(--bg-wash);
-  border-color: var(--rule);
-  color: var(--ink-muted);
-  opacity: 1;
+  border-color: var(--rule-strong);
+  color: var(--ink-soft);
+  opacity: 0.72;
   cursor: not-allowed;
 }
 

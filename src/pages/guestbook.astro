@@ -1,13 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Ornament from '../components/Ornament.astro';
+import { site } from '../lib/site';
 import '../styles/guestbook.css';
 
 const apiBase = import.meta.env.PUBLIC_GUESTBOOK_API || (import.meta.env.DEV ? 'http://127.0.0.1:4185' : '');
 const edgeReady = Boolean(import.meta.env.CLOUDBASE_ENV_ID && import.meta.env.CLOUDBASE_PUBLISH_KEY);
 const guestbookProvider = import.meta.env.DEV ? 'local' : (edgeReady ? 'edgeone' : 'closed');
 ---
-<BaseLayout title="留字客册" description="水边来客簿。邮箱验证留名、寄语与往来回响。">
+<BaseLayout title="聊聊" description="像熟人小聊天频道一样的留言角落。">
   <div
     class="shell guestbook-page"
     id="guestbook-app"
@@ -16,66 +16,62 @@ const guestbookProvider = import.meta.env.DEV ? 'local' : (edgeReady ? 'edgeone'
   >
     <header class="guestbook-header">
       <div>
-        <h1>留字客册</h1>
-        <p>水边来客，留墨存痕。公开墙仅显昵称与寄语，邮箱不示于外。</p>
+        <h1>{site.chat.title}</h1>
+        <p>{site.chat.lead}</p>
       </div>
-      <div class="guestbook-counts" aria-label="来客簿计数">
-        <span><b id="guestbook-visitor-count">—</b><small>来客</small></span>
-        <span><b id="guestbook-message-count">—</b><small>留字</small></span>
+      <div class="guestbook-counts" aria-label="聊天室人数与消息数">
+        <span><b id="guestbook-visitor-count">—</b><small>位朋友</small></span>
+        <span><b id="guestbook-message-count">—</b><small>条发言</small></span>
       </div>
     </header>
 
-    <section class="guestbook-entry" aria-labelledby="guestbook-entry-title">
-      <aside class="guestbook-entry-note">
-        <h2>落墨之约</h2>
-        <p>路过一处安静的文字水岸，不妨留下一句问候、一段同频的心绪，或是最近正在读写的名字。</p>
-        <p>邮箱只作身份验证，不出现在公开页面里。</p>
-        <Ornament variant="title-ripple" />
-      </aside>
+    <section class="chat-room" aria-label="闲聊频道">
+      <div class="chat-room-bar">
+        <span class="chat-channel-name"># 大厅 · 想到什么说什么</span>
+        <span id="guestbook-session-mark">旁听中</span>
+      </div>
 
-      <div class="guestbook-entry-main">
-        <div class="guestbook-entry-head">
-          <h3 id="guestbook-entry-title">访客凭据</h3>
-          <span id="guestbook-session-mark">GUEST / UNKNOWN</span>
-        </div>
+      <div class="guestbook-wall" id="guestbook-wall" aria-live="polite">
+        <p class="guestbook-wall-empty">正在拉取历史发言……</p>
+      </div>
 
+      <div class="chat-composer-dock">
         <div id="guestbook-signed-out" class="guestbook-signed-out">
-          <p>支持邮箱安全验证注册与登录。初次登门先写一张来客签，故友可直接回来落字。</p>
-          <div class="guestbook-entry-actions">
-            <button class="btn btn-primary" id="guestbook-register-open" type="button">访客登记 · 注册</button>
-            <button class="btn" id="guestbook-login-open" type="button">故友重访 · 登录</button>
+          <div>
+            <p>第一次来的朋友注册验证一下邮箱，之后直接用邮箱 + 密码进来接话就好。</p>
+            <small>{site.chat.note}</small>
           </div>
-          <small>仅以昵称与门牌署名上墙，严格守护访客隐私。</small>
+          <div class="guestbook-entry-actions">
+            <button class="btn btn-primary" id="guestbook-register-open" type="button">加入聊聊</button>
+            <button class="btn" id="guestbook-login-open" type="button">老朋友登录</button>
+          </div>
         </div>
 
         <div id="guestbook-signed-in" class="guestbook-signed-in" hidden>
           <div class="guestbook-profile-strip">
-            <span class="guestbook-avatar" id="guestbook-avatar">R</span>
+            <span class="guestbook-avatar" id="guestbook-avatar">余</span>
             <div>
-              <b id="guestbook-profile-name">来客</b>
+              <b id="guestbook-profile-name">朋友</b>
               <p id="guestbook-profile-greeting"></p>
             </div>
-            <button class="btn" id="guestbook-logout" type="button">退出登录</button>
+            <button class="btn" id="guestbook-logout" type="button">退出</button>
           </div>
+
           <form id="guestbook-message-form" class="guestbook-composer">
-            <label for="guestbook-message">留言寄语</label>
-            <textarea id="guestbook-message" name="message" maxlength="600" rows="5" placeholder="写下一句问候、阅读感怀或近况见闻……"></textarea>
-            <div>
-              <span id="guestbook-message-status">随时可落墨。</span>
-              <button class="btn btn-primary" type="submit">发布留言</button>
+            <label for="guestbook-message" class="sr-only">输入想说的话</label>
+            <textarea
+              id="guestbook-message"
+              name="message"
+              maxlength="600"
+              rows="3"
+              placeholder="说一句近况、接上面某条话，或者留一句吐槽……"
+            ></textarea>
+            <div class="composer-bar">
+              <span id="guestbook-message-status">随时可发送。</span>
+              <button class="btn btn-primary" type="submit">发送消息</button>
             </div>
           </form>
         </div>
-      </div>
-    </section>
-
-    <section class="guestbook-wall-section" aria-labelledby="guestbook-wall-title">
-      <div class="section-head">
-        <h2 id="guestbook-wall-title">往来留墨</h2>
-        <span style="color: var(--ink-muted); font-family: var(--font-kai); font-size: var(--text-sm);">四方水笺</span>
-      </div>
-      <div class="guestbook-wall" id="guestbook-wall" aria-live="polite">
-        <p class="guestbook-wall-empty">正在轻翻墨笺，或静候第一笔落纸。</p>
       </div>
     </section>
 
@@ -83,16 +79,16 @@ const guestbookProvider = import.meta.env.DEV ? 'local' : (edgeReady ? 'edgeone'
       <div class="guestbook-auth-sheet">
         <button class="guestbook-auth-close" id="guestbook-auth-close" type="button" aria-label="关闭弹窗">×</button>
         <div class="guestbook-auth-title">
-          <span class="seal-glyph" aria-hidden="true">客</span>
+          <span class="seal-glyph" aria-hidden="true">聊</span>
           <div>
-            <h2 id="guestbook-auth-heading">来客登记</h2>
-            <small style="color: var(--ink-muted); font-family: var(--font-sans); font-size: var(--text-xs);">Water-side visitor register</small>
+            <h2 id="guestbook-auth-heading">加入聊聊</h2>
+            <small style="color: var(--ink-muted); font-family: var(--font-sans); font-size: var(--text-xs);">邮箱仅作凭据，频道里只展示昵称</small>
           </div>
         </div>
 
         <div class="guestbook-auth-tabs" role="tablist">
           <button id="guestbook-tab-register" type="button" class="active">第一次来</button>
-          <button id="guestbook-tab-login" type="button">已经来过</button>
+          <button id="guestbook-tab-login" type="button">老朋友直接进</button>
         </div>
 
         <form id="guestbook-register-form" class="guestbook-auth-form">
@@ -104,15 +100,15 @@ const guestbookProvider = import.meta.env.DEV ? 'local' : (edgeReady ? 'edgeone'
             </label>
           )}
           <div class="guestbook-auth-pair">
-            <label><span>用户名</span><input name="username" type="text" minlength="2" maxlength="24" autocomplete="username" required placeholder="你的门牌" /></label>
-            <label><span>昵称</span><input name="nickname" type="text" maxlength="30" required placeholder="想被怎样称呼" /></label>
+            <label><span>用户名</span><input name="username" type="text" minlength="2" maxlength="24" autocomplete="username" required placeholder="比如 yourname" /></label>
+            <label><span>昵称</span><input name="nickname" type="text" maxlength="30" required placeholder="大家怎么叫你" /></label>
           </div>
-          <label><span>初见的一句话 <small>可选</small></span><input name="greeting" type="text" maxlength="80" placeholder="比如：今天风很好。" /></label>
+          <label><span>个人签名一句话 <small>可选</small></span><input name="greeting" type="text" maxlength="80" placeholder="比如：最近在赶毕业论文。" /></label>
           {guestbookProvider !== 'closed' && (
-            <label data-password-field><span>密码</span><input name="password" type="password" minlength="8" maxlength="64" autocomplete="new-password" required placeholder="至少 8 个字符，包含字母和数字" /></label>
+            <label data-password-field><span>密码</span><input name="password" type="password" minlength="8" maxlength="64" autocomplete="new-password" required placeholder="至少 8 个字符，含字母与数字" /></label>
           )}
           <p class="guestbook-auth-status" id="guestbook-register-status"></p>
-          <button class="btn btn-primary" type="submit">把名字写进来客簿</button>
+          <button class="btn btn-primary" type="submit">确认加入</button>
         </form>
 
         <form id="guestbook-login-form" class="guestbook-auth-form" hidden>
@@ -121,7 +117,7 @@ const guestbookProvider = import.meta.env.DEV ? 'local' : (edgeReady ? 'edgeone'
             <label data-password-field><span>密码</span><input name="password" type="password" minlength="8" maxlength="64" autocomplete="current-password" required /></label>
           )}
           <p class="guestbook-auth-status" id="guestbook-login-status"></p>
-          <button class="btn btn-primary" type="submit">回来这一页</button>
+          <button class="btn btn-primary" type="submit">登录回来</button>
         </form>
       </div>
     </dialog>

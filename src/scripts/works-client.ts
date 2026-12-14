@@ -8,16 +8,75 @@ export interface LiveGitHubRepo {
   stars: number;
   forks: number;
   topics: string[];
+  createdAt: string;
   pushedAt: string;
   license: string;
   featured: boolean;
 }
 
-const CACHE_KEY = 'rippleshe:github:repos:v1';
+export interface LiveContributionDay {
+  date: string;
+  level: number;
+}
+
+export interface LiveContributionsPayload {
+  total: number;
+  days: LiveContributionDay[];
+}
+
+export interface LiveStarPoint {
+  date: string;
+  total: number;
+  label?: string;
+}
+
+export interface LiveStarHistoryPayload {
+  mode: 'exact' | 'milestone';
+  totalStars: number;
+  totalForks: number;
+  repoCount: number;
+  points: LiveStarPoint[];
+}
+
+const REPO_CACHE_KEY = 'rippleshe:github:repos:v2';
+const CONTRIB_CACHE_KEY = 'rippleshe:github:contrib:v1';
+const STAR_CACHE_KEY = 'rippleshe:github:stars:v1';
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const EXCLUDED = new Set(['rippleshe', '.github']);
 const HIDE_TOPIC = 'rippleshe-hide';
 const FEATURE_TOPICS = new Set(['featured', 'showcase']);
+
+function shouldTryEdgeProxy(): boolean {
+  const { hostname, port } = window.location;
+  return (
+    hostname === 'rippleshe.cyou' ||
+    hostname.endsWith('.rippleshe.cyou') ||
+    hostname.endsWith('.edgeone.app') ||
+    hostname.endsWith('.edgeone.ai') ||
+    port === '8088'
+  );
+}
+
+function readCache<T>(key: string): { fresh: T | null; stale: T | null } {
+  try {
+    const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
+    if (!raw) return { fresh: null, stale: null };
+    const parsed = JSON.parse(raw);
+    if (!parsed?.data) return { fresh: null, stale: null };
+    const isFresh = Date.now() - Number(parsed.ts || 0) < CACHE_TTL_MS;
+    return { fresh: isFresh ? (parsed.data as T) : null, stale: parsed.data as T };
+  } catch {
+    return { fresh: null, stale: null };
+  }
+}
+
+function writeCache<T>(key: string, data: T) {
+  try {
+    const serialized = JSON.stringify({ ts: Date.now(), data });
+    localStorage.setItem(key, serialized);
+    sessionStorage.setItem(key, serialized);
+  } catch {}
+}
 
 function normalizeDirectRepos(rawList: unknown[], username: string): LiveGitHubRepo[] {
   return (Array.isArray(rawList) ? rawList : [])
@@ -40,6 +99,7 @@ function normalizeDirectRepos(rawList: unknown[], username: string): LiveGitHubR
         stars: Number(repo.stargazers_count || 0),
         forks: Number(repo.forks_count || 0),
         topics,
+        createdAt: String(repo.created_at || ''),
         pushedAt: String(repo.pushed_at || repo.updated_at || ''),
         license: String(repo.license?.spdx_id || '').replace(/^NOASSERTION$/, ''),
         featured: topics.some((t) => FEATURE_TOPICS.has(t.toLowerCase())),
@@ -52,47 +112,48 @@ function normalizeDirectRepos(rawList: unknown[], username: string): LiveGitHubR
     });
 }
 
-function shouldTryEdgeProxy(): boolean {
-  const { hostname, port } = window.location;
-  return (
-    hostname === 'rippleshe.cyou' ||
-    hostname.endsWith('.rippleshe.cyou') ||
-    hostname.endsWith('.edgeone.app') ||
-    hostname.endsWith('.edgeone.ai') ||
-    port === '8088'
-  );
+export function buildMilestoneStarsFromRepos(repos: LiveGitHubRepo[]): LiveStarHistoryPayload {
+  let totalStars = 0;
+  let totalForks = 0;
+  for (const repo of repos) {
+    totalStars += repo.stars;
+    totalForks += repo.forks;
+  }
+
+  const starred = repos
+    .filter((r) => r.stars > 0 && r.createdAt)
+    .sort((a, b) => new Date(a.createdAt).valueOf() - new Date(b.createdAt).valueOf());
+
+  const points: LiveStarPoint[] = [];
+  let running = 0;
+  for (const repo of starred) {
+    running += repo.stars;
+    points.push({ date: repo.createdAt.slice(0, 10), total: running, label: repo.name });
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  if (points.length && points[points.length - 1].date !== today) {
+    points.push({ date: today, total: totalStars });
+  }
+
+  return { mode: 'milestone', totalStars, totalForks, repoCount: repos.length, points };
 }
 
 export async function fetchLiveRepos(username: string, force = false): Promise<LiveGitHubRepo[]> {
-  let staleCached: LiveGitHubRepo[] | null = null;
-  try {
-    const rawCached = localStorage.getItem(CACHE_KEY) || sessionStorage.getItem(CACHE_KEY);
-    const cached = rawCached ? JSON.parse(rawCached) : null;
-    if (cached && Array.isArray(cached.repos) && cached.repos.length > 0) {
-      staleCached = cached.repos as LiveGitHubRepo[];
-      if (!force && Date.now() - Number(cached.ts || 0) < CACHE_TTL_MS) {
-        return staleCached;
-      }
-    }
-  } catch {}
+  const cached = readCache<LiveGitHubRepo[]>(REPO_CACHE_KEY);
+  if (!force && cached.fresh?.length) return cached.fresh;
 
   let repos: LiveGitHubRepo[] | null = null;
-
-  // 1. Try EdgeOne同源边缘接口 when running on EdgeOne host/dev
   if (shouldTryEdgeProxy()) {
     try {
       const edgeRes = await fetch('/api/github/repos', { cache: force ? 'no-cache' : 'default' });
       const ct = edgeRes.headers.get('content-type') || '';
       if (edgeRes.ok && ct.includes('application/json')) {
         const payload = await edgeRes.json();
-        if (payload?.ok && Array.isArray(payload.repos)) {
-          repos = payload.repos as LiveGitHubRepo[];
-        }
+        if (payload?.ok && Array.isArray(payload.repos)) repos = payload.repos as LiveGitHubRepo[];
       }
     } catch {}
   }
 
-  // 2. Fallback to direct public GitHub REST API (supports local dev & static fallback)
   if (!repos) {
     try {
       const ghRes = await fetch(
@@ -100,24 +161,76 @@ export async function fetchLiveRepos(username: string, force = false): Promise<L
         { headers: { accept: 'application/vnd.github+json' } },
       );
       if (!ghRes.ok) throw new Error(`GitHub 暂时响应 ${ghRes.status}`);
-      const raw = (await ghRes.json()) as unknown[];
-      repos = normalizeDirectRepos(raw, username);
+      repos = normalizeDirectRepos((await ghRes.json()) as unknown[], username);
     } catch (err) {
-      if (staleCached) return staleCached;
+      if (cached.stale?.length) return cached.stale;
       throw err;
     }
   }
 
-  try {
-    const serialized = JSON.stringify({ ts: Date.now(), repos });
-    localStorage.setItem(CACHE_KEY, serialized);
-    sessionStorage.setItem(CACHE_KEY, serialized);
-  } catch {}
+  writeCache(REPO_CACHE_KEY, repos);
   return repos;
 }
 
+export async function fetchLiveContributions(force = false): Promise<LiveContributionsPayload | null> {
+  const cached = readCache<LiveContributionsPayload>(CONTRIB_CACHE_KEY);
+  if (!force && cached.fresh?.days?.length) return cached.fresh;
+
+  if (!shouldTryEdgeProxy()) return cached.stale || null;
+  try {
+    const res = await fetch('/api/github/contributions', { cache: force ? 'no-cache' : 'default' });
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || !ct.includes('application/json')) throw new Error(`HTTP ${res.status}`);
+    const payload = await res.json();
+    if (!payload?.ok || !Array.isArray(payload.days)) throw new Error('bad contributions');
+    const data: LiveContributionsPayload = {
+      total: Number(payload.total || 0),
+      days: payload.days,
+    };
+    writeCache(CONTRIB_CACHE_KEY, data);
+    return data;
+  } catch {
+    return cached.stale || null;
+  }
+}
+
+export async function fetchLiveStarHistory(
+  repos: LiveGitHubRepo[] | null,
+  force = false,
+): Promise<LiveStarHistoryPayload | null> {
+  const cached = readCache<LiveStarHistoryPayload>(STAR_CACHE_KEY);
+  if (!force && cached.fresh?.points?.length) return cached.fresh;
+
+  if (shouldTryEdgeProxy()) {
+    try {
+      const res = await fetch('/api/github/star-history', { cache: force ? 'no-cache' : 'default' });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const payload = await res.json();
+        if (payload?.ok && Array.isArray(payload.points)) {
+          const data: LiveStarHistoryPayload = {
+            mode: payload.mode === 'exact' ? 'exact' : 'milestone',
+            totalStars: Number(payload.totalStars || 0),
+            totalForks: Number(payload.totalForks || 0),
+            repoCount: Number(payload.repoCount || 0),
+            points: payload.points,
+          };
+          writeCache(STAR_CACHE_KEY, data);
+          return data;
+        }
+      }
+    } catch {}
+  }
+
+  if (repos?.length) {
+    const fallback = buildMilestoneStarsFromRepos(repos);
+    writeCache(STAR_CACHE_KEY, fallback);
+    return fallback;
+  }
+  return cached.stale || null;
+}
+
 export async function fetchRepoReadme(username: string, repoName: string): Promise<string> {
-  // 1. Try EdgeOne同源接口 when running on EdgeOne host/dev
   if (shouldTryEdgeProxy()) {
     try {
       const edgeRes = await fetch(`/api/github/readme?repo=${encodeURIComponent(repoName)}`);
@@ -129,105 +242,10 @@ export async function fetchRepoReadme(username: string, repoName: string): Promi
     } catch {}
   }
 
-  // 2. Fallback to GitHub API raw README
   const ghRes = await fetch(
     `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/readme`,
     { headers: { accept: 'application/vnd.github.raw+json' } },
   );
   if (!ghRes.ok) throw new Error('该仓库暂无可读的 README');
   return (await ghRes.text()).slice(0, 12000);
-}
-
-export function renderCleanReadmeNodes(markdown: string, container: HTMLElement) {
-  container.replaceChildren();
-  const lines = markdown
-    .replace(/\r/g, '')
-    // Strip HTML badges/images/comments commonly found at top of GitHub READMEs
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .split('\n');
-
-  let inCode = false;
-  let codeLines: string[] = [];
-  let paraLines: string[] = [];
-
-  function flushParagraph() {
-    if (!paraLines.length) return;
-    const text = paraLines
-      .join(' ')
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-      .replace(/<[^>]+>/g, '')
-      .replace(/[*_`~]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    paraLines = [];
-    if (!text) return;
-    const p = document.createElement('p');
-    p.textContent = text;
-    container.append(p);
-  }
-
-  for (const raw of lines) {
-    const trimmed = raw.trim();
-    if (trimmed.startsWith('```')) {
-      flushParagraph();
-      if (inCode) {
-        const pre = document.createElement('pre');
-        const code = document.createElement('code');
-        code.textContent = codeLines.join('\n');
-        pre.append(code);
-        container.append(pre);
-        codeLines = [];
-        inCode = false;
-      } else {
-        inCode = true;
-      }
-      continue;
-    }
-    if (inCode) {
-      codeLines.push(raw);
-      continue;
-    }
-    if (!trimmed) {
-      flushParagraph();
-      continue;
-    }
-    if (/^<[^>]+>$/.test(trimmed) || /^\[!\[/.test(trimmed)) continue;
-
-    const heading = trimmed.match(/^(#{1,4})\s+(.+)$/);
-    if (heading) {
-      flushParagraph();
-      const level = Math.min(5, heading[1].length + 2);
-      const h = document.createElement(`h${level}`);
-      h.textContent = heading[2].replace(/<[^>]+>/g, '').replace(/[*_`]/g, '').trim();
-      container.append(h);
-      continue;
-    }
-
-    if (/^[-*+]\s+/.test(trimmed)) {
-      flushParagraph();
-      let ul = container.lastElementChild;
-      if (!(ul instanceof HTMLUListElement)) {
-        ul = document.createElement('ul');
-        container.append(ul);
-      }
-      const li = document.createElement('li');
-      li.textContent = trimmed
-        .replace(/^[-*+]\s+/, '')
-        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-        .replace(/[*_`]/g, '')
-        .trim();
-      ul.append(li);
-      continue;
-    }
-
-    paraLines.push(trimmed);
-  }
-  flushParagraph();
-
-  if (!container.childElementCount) {
-    const empty = document.createElement('p');
-    empty.textContent = '暂无纯文本简介，请前往 GitHub 仓库查看完整文档。';
-    container.append(empty);
-  }
 }

@@ -10,6 +10,7 @@ const FOLIOS_FILE = path.join(ROOT, 'src', 'data', 'folios.json');
 const PHOTO_ROOT = path.join(ROOT, 'public', 'uploads', 'photos');
 const DOC_ROOT = path.join(ROOT, 'public', 'uploads', 'documents');
 const GARDEN_ROOT = path.join(ROOT, 'src', 'content', 'garden');
+const GARDEN_CASUAL_ROOT = path.join(GARDEN_ROOT, '随写');
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.tif', '.tiff']);
 const DOC_EXTS = new Set(['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx', '.txt', '.md', '.zip']);
 
@@ -329,38 +330,64 @@ export async function removeGardenNote(id) {
   }
 }
 
+function layoutForKind(kind) {
+  if (kind === '词') return 'ci';
+  if (kind === '七言诗' || kind === '五言诗') return 'classical';
+  if (kind === '诗' || kind === '现代诗') return 'freeverse';
+  if (kind === '散文诗') return 'lyrical';
+  if (kind === '偶句' || kind === '赠句') return 'dedication';
+  if (kind === '书信' || kind === '信') return 'letter';
+  return 'prose';
+}
+
 export async function createGardenNote(input) {
-  await fs.mkdir(GARDEN_ROOT, { recursive: true });
+  let rawBody = String(input.body || '').replace(/\r\n?/g, '\n').trim();
+  if (!rawBody) throw new Error('正文还没有写。');
+
+  let rawTitle = String(input.title || '').trim();
+  const h1Match = rawBody.match(/^#\s+([^\n]+)\n+([\s\S]*)$/);
+  if (!rawTitle && h1Match) {
+    rawTitle = h1Match[1].trim();
+    rawBody = h1Match[2].trim();
+  }
+
   const kinds = new Set([
     '小札', '小札四则', '诗', '现代诗', '七言诗', '五言诗', '词',
     '偶句', '短文', '散文', '随笔', '游记', '散文诗', '小说片段',
     '小说片段 · 编者拟题', '信', '书信', '赠句', '摘记',
   ]);
-  const title = String(input.title || '').trim() || '无题小札';
+  const title = rawTitle || '无题随记';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(input.date || '')) ? String(input.date) : localDateString();
-  const kind = kinds.has(input.kind) ? input.kind : '小札';
+  const kind = kinds.has(input.kind) ? input.kind : '随笔';
+  const layout = layoutForKind(kind);
+  const collection = input.collection === '美与浪漫集' ? '美与浪漫集' : '平时随写';
   const tags = Array.isArray(input.tags) ? input.tags.map((tag) => String(tag).trim()).filter(Boolean) : [];
-  const body = String(input.body || '').replace(/\r\n?/g, '\n').trim();
-  if (!body) throw new Error('正文还没有写。');
+
+  const targetDir = collection === '美与浪漫集' ? path.join(GARDEN_ROOT, '美与浪漫') : GARDEN_CASUAL_ROOT;
+  await fs.mkdir(targetDir, { recursive: true });
 
   const stem = `${date}-${safeSlug(title)}`;
   let filename = `${stem}.md`;
   let counter = 2;
   while (true) {
     try {
-      await fs.access(path.join(GARDEN_ROOT, filename));
+      await fs.access(path.join(targetDir, filename));
       filename = `${stem}-${counter++}.md`;
     } catch {
       break;
     }
   }
 
+  const targetFile = path.join(targetDir, filename);
+  const relHref = `/garden/${path.relative(GARDEN_ROOT, targetFile).replaceAll('\\', '/').replace(/\.md$/, '')}/`;
   const frontmatter = [
     '---',
     `title: ${JSON.stringify(title)}`,
     `date: ${date}`,
     ...(tags.length ? ['tags:', ...tags.map((tag) => `  - ${JSON.stringify(tag)}`)] : ['tags: []']),
     `kind: ${kind}`,
+    `layout: ${layout}`,
+    `collection: ${JSON.stringify(collection)}`,
     'lang: zh',
     `publish: ${input.publish !== false}`,
     `featured: ${Boolean(input.featured)}`,
@@ -368,14 +395,16 @@ export async function createGardenNote(input) {
     '',
   ].join('\n');
 
-  await fs.writeFile(path.join(GARDEN_ROOT, filename), `${frontmatter}${body}\n`, 'utf8');
+  await fs.writeFile(targetFile, `${frontmatter}${rawBody}\n`, 'utf8');
   return {
     filename,
     title,
     kind,
+    layout,
+    collection,
     date,
     tags,
-    href: `/garden/${filename.replace(/\.md$/, '').toLowerCase()}/`,
+    href: relHref,
   };
 }
 

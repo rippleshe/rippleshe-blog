@@ -1,7 +1,4 @@
 ---
-import RippleMark from './RippleMark.astro';
-import { getCollection } from 'astro:content';
-import { gardenUrl } from '../lib/content';
 import { site } from '../lib/site';
 
 const path = Astro.url.pathname;
@@ -10,13 +7,12 @@ const isNavCurrent = (href: string) => {
   return path.startsWith(href);
 };
 
-const randomPages = (await getCollection('garden', ({ data }) => data.publish)).map(gardenUrl);
 const dev = import.meta.env.DEV;
 ---
 <header class="site-header">
   <div class="shell header-inner">
     <a class="brand" href="/" aria-label={`${site.brand.name} 首页`}>
-      <RippleMark size={28} />
+      <span class="seal-glyph brand-seal" aria-hidden="true">{site.brand.seal}</span>
       <span class="brand-word">
         <b translate="no">{site.brand.name}</b>
         <span>{site.brand.subtitle}</span>
@@ -33,35 +29,18 @@ const dev = import.meta.env.DEV;
 
     <div class="header-tools">
       {dev && (
-        <a class="tool-btn" href="http://127.0.0.1:4175#record" target="_blank" rel="noreferrer" title="本地内容台">
-          添一页
+        <a class="tool-btn" href="http://127.0.0.1:4175" target="_blank" rel="noreferrer" title="打开本地写作台">
+          写作台
         </a>
       )}
       <button
         class="tool-btn"
         type="button"
-        data-random-pages={JSON.stringify(randomPages)}
-        title="随机翻开一篇芳洲篇目"
-      >
-        拾一页
-      </button>
-      <button
-        class="tool-btn"
-        type="button"
         id="theme-cycle-btn"
-        aria-label="切换纸间或夜水阅读模式"
-        title="切换昼夜模式（随天时 / 纸间 / 夜水）"
+        aria-label="切换纸间或夜蓝阅读模式"
+        title="切换昼夜模式（随天时 / 纸间 / 夜蓝）"
       >
         <span id="theme-cycle-label">随天时</span>
-      </button>
-      <button
-        class="tool-btn tool-btn-icon"
-        type="button"
-        id="open-palette-btn"
-        aria-label="打开全站导航与设置面板"
-        title="快捷键 ⌘K 或 ?"
-      >
-        ⌘K
       </button>
     </div>
   </div>
@@ -69,21 +48,10 @@ const dev = import.meta.env.DEV;
 
 <script is:inline>
   (() => {
-    document.querySelectorAll('[data-random-pages]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const pages = JSON.parse(button.getAttribute('data-random-pages') || '[]');
-        if (!pages.length) return;
-        const current = location.pathname;
-        const choices = pages.filter((page) => page !== current);
-        const pool = choices.length ? choices : pages;
-        location.href = pool[Math.floor(Math.random() * pool.length)];
-      });
-    });
-
     const btn = document.getElementById('theme-cycle-btn');
     const label = document.getElementById('theme-cycle-label');
     const order = ['auto', 'paper', 'night'];
-    const labels = { auto: '随天时', paper: '纸间', night: '夜水' };
+    const labels = { auto: '随天时', paper: '纸间', night: '夜蓝' };
 
     function syncLabel() {
       const mode = window.__ripplesheTheme?.getMode?.() || 'auto';
