@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import BotanicalSprig from '../components/BotanicalSprig.astro';
 import '../styles/guestbook.css';
 
 const apiBase = import.meta.env.PUBLIC_GUESTBOOK_API || (import.meta.env.DEV ? 'http://127.0.0.1:4185' : '');
@@ -17,9 +16,8 @@ if (provider === 'closed') return Astro.redirect('/', 302);
   >
     <header class="visitors-hero">
       <div>
-        <p class="eyebrow">Private folio · 主人页</p>
         <h1>来客簿</h1>
-        <p>来客的名字和第一张笺收在这一册，主人偶尔回来翻一翻。</p>
+        <p>来客的名字、邮箱与第一张笺收在这一册，只有主人回来翻看与整理。</p>
       </div>
       <div class="visitors-key-card" id="visitors-key-card">
         {provider === 'local' ? (
@@ -46,24 +44,27 @@ if (provider === 'closed') return Astro.redirect('/', 302);
       </div>
 
       <div class="visitors-register">
-        <p class="eyebrow">Visitor register</p>
-        <table class="visitors-table">
-          <thead><tr><th>来客</th><th>邮箱</th><th>初见一句</th><th>登记</th><th>最近回来</th><th>留字</th><th></th></tr></thead>
-          <tbody id="visitors-table-body"></tbody>
-        </table>
+        <div class="section-head">
+          <h2>来客名册</h2>
+        </div>
+        <div class="visitors-table-wrap">
+          <table class="visitors-table">
+            <thead>
+              <tr><th>来客</th><th>邮箱</th><th>初见一句</th><th>登记</th><th>最近回来</th><th>留字</th><th></th></tr>
+            </thead>
+            <tbody id="visitors-table-body"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="owner-messages">
-        <div class="guestbook-wall-head">
-          <div><p class="eyebrow">Notes register</p><h2>墙上的字</h2></div>
-          <p>来客的完整信息收在这一页；哪张笺该收起，也从这里动手。</p>
+        <div class="section-head guestbook-wall-head">
+          <h2>墙上的字</h2>
+          <p style="color: var(--ink-muted); font-size: var(--text-sm); margin: 0;">来客的完整信息收在这一页；哪张笺该收起，也从这里动手。</p>
         </div>
         <div id="owner-message-list"></div>
       </div>
     </section>
-
-    <BotanicalSprig variant="lan" class="visitors-tail-herb" />
   </div>
   <script src="../scripts/visitors-client.ts"></script>
 </BaseLayout>
-

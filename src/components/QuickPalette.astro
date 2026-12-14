@@ -1,93 +1,61 @@
 ---
+import { site } from '../lib/site';
 ---
-<dialog class="quick-palette-dialog" id="quick-palette-dialog" aria-label="全站键盘快捷键与时相罗盘">
+<dialog class="quick-palette-dialog" id="quick-palette-dialog" aria-label="全站导航与阅读模式">
   <div class="quick-palette-shell">
-    <div class="quick-palette-head">
+    <header class="quick-palette-head">
       <div class="quick-palette-title">
-        <span class="seal-mark">枢</span>
+        <span class="seal-glyph" aria-hidden="true">枢</span>
         <div>
-          <b>全站导航罗盘</b>
-          <small>QUICK NAVIGATION & DAY PHASES</small>
+          <b>快速前往与阅读模式</b>
+          <small>按 ⌘K 或 ? 随时打开</small>
         </div>
       </div>
-      <button type="button" class="quick-palette-close" id="quick-palette-close" aria-label="关闭">ESC ✕</button>
-    </div>
+      <button type="button" class="tool-btn" id="quick-palette-close" aria-label="关闭面板">关闭</button>
+    </header>
 
     <div class="quick-palette-body">
-      <!-- 快捷跳转 -->
-      <section class="palette-section">
-        <small class="palette-section-label">PLACES · 畛域跳转</small>
-        <div class="palette-items-grid">
-          <a href="/" class="palette-item" data-key="h">
-            <span class="palette-item-name">首页 · 山门主轴</span>
-            <kbd>G H</kbd>
+      <section class="palette-section" aria-label="页面跳转">
+        <h3 class="palette-label">站点页面</h3>
+        <div class="palette-links">
+          <a href="/" class="palette-link">
+            <span>首页</span>
+            <small>扉页</small>
           </a>
-          <a href="/garden/" class="palette-item" data-key="g">
-            <span class="palette-item-name">芳洲 · 文澜篇目</span>
-            <kbd>G G</kbd>
+          {site.nav.map((item) => (
+            <a href={item.href} class="palette-link">
+              <span>{item.label}</span>
+              <small>{item.href}</small>
+            </a>
+          ))}
+          <a href="/garden/?view=poetry" class="palette-link">
+            <span>诗廊</span>
+            <small>诗词辑录</small>
           </a>
-          <a href="/works/" class="palette-item" data-key="w">
-            <span class="palette-item-name">造物 · 工程研制录</span>
-            <kbd>G W</kbd>
-          </a>
-          <a href="/works/sciplot/" class="palette-item">
-            <span class="palette-item-name">SciPlot · 学术可视化体系</span>
-            <kbd>G S</kbd>
-          </a>
-          <a href="/collection/" class="palette-item" data-key="c">
-            <span class="palette-item-name">藏册 · 图志与手稿</span>
-            <kbd>G C</kbd>
-          </a>
-          <a href="/scenes/" class="palette-item">
-            <span class="palette-item-name">光景 · 交互意象录</span>
-            <kbd>G I</kbd>
-          </a>
-          <a href="/life/" class="palette-item">
-            <span class="palette-item-name">日录 · 岁时流水线</span>
-            <kbd>G L</kbd>
-          </a>
-          <a href="/guestbook/" class="palette-item" data-key="b">
-            <span class="palette-item-name">留字 · 水边客册</span>
-            <kbd>G B</kbd>
+          <a href="/collection/?view=timeline" class="palette-link">
+            <span>日录</span>
+            <small>按时间线浏览</small>
           </a>
         </div>
       </section>
 
-      <!-- 岁时晨昏切换 -->
-      <section class="palette-section">
-        <small class="palette-section-label">DAY PHASE · 晨昏四相体验</small>
-        <div class="palette-phases-strip">
-          <button type="button" class="phase-btn" data-set-phase="dawn">
-            <span class="phase-color-dot dot-dawn"></span>
-            <b>晨曦</b>
-            <small>朝霞微润 · 按 1</small>
+      <section class="palette-section" aria-label="阅读模式切换">
+        <h3 class="palette-label">纸色与天时</h3>
+        <div class="palette-themes">
+          <button type="button" class="palette-theme-btn" data-set-theme="auto">
+            <b>随天时</b>
+            <small>日间纸页，入夜转夜蓝</small>
           </button>
-          <button type="button" class="phase-btn" data-set-phase="day">
-            <span class="phase-color-dot dot-day"></span>
-            <b>白昼</b>
-            <small>晴窗墨新 · 按 2</small>
+          <button type="button" class="palette-theme-btn" data-set-theme="paper">
+            <b>纸间 · 昼</b>
+            <small>温暖宣笺纸色</small>
           </button>
-          <button type="button" class="phase-btn" data-set-phase="dusk">
-            <span class="phase-color-dot dot-dusk"></span>
-            <b>暮色</b>
-            <small>落日金绯 · 按 3</small>
-          </button>
-          <button type="button" class="phase-btn" data-set-phase="night">
-            <span class="phase-color-dot dot-night"></span>
-            <b>星宵</b>
-            <small>墨玉静思 · 按 4</small>
-          </button>
-          <button type="button" class="phase-btn" data-set-phase="auto">
-            <span class="phase-color-dot dot-auto"></span>
-            <b>自动时序</b>
-            <small>随真实时钟 · 按 0</small>
+          <button type="button" class="palette-theme-btn" data-set-theme="night">
+            <b>夜水 · 暗</b>
+            <small>封面夜蓝灯下模式</small>
           </button>
         </div>
       </section>
-    </div>
-
-    <div class="quick-palette-foot">
-      <span>提示：随时按 <code>?</code> 唤起此面板 · 按 <code>/</code> 聚焦搜索</span>
     </div>
   </div>
 </dialog>
@@ -96,256 +64,208 @@
   (() => {
     const dialog = document.getElementById('quick-palette-dialog');
     const closeBtn = document.getElementById('quick-palette-close');
-    if (!dialog) return;
+    const openBtn = document.getElementById('open-palette-btn');
+    if (!(dialog instanceof HTMLDialogElement)) return;
+
+    function syncActiveTheme() {
+      const mode = window.__ripplesheTheme?.getMode?.() || 'auto';
+      dialog.querySelectorAll('[data-set-theme]').forEach((btn) => {
+        const active = btn.getAttribute('data-set-theme') === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
 
     function openPalette() {
       if (!dialog.open) {
+        syncActiveTheme();
         dialog.showModal();
-        document.body.classList.add('palette-open');
+        document.body.classList.add('dialog-open');
       }
     }
 
     function closePalette() {
-      if (dialog.open) {
-        dialog.close();
-        document.body.classList.remove('palette-open');
-      }
+      if (dialog.open) dialog.close();
+      document.body.classList.remove('dialog-open');
     }
 
+    openBtn?.addEventListener('click', openPalette);
     closeBtn?.addEventListener('click', closePalette);
-    dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) closePalette();
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closePalette();
+    });
+    dialog.addEventListener('close', () => {
+      document.body.classList.remove('dialog-open');
     });
 
-    // 快捷键时相切换
-    function setPhase(phase) {
-      if (phase === 'auto') {
-        delete document.documentElement.dataset.devPhaseOverride;
-        if (typeof paintDayPhase === 'function') paintDayPhase();
-      } else {
-        document.documentElement.dataset.devPhaseOverride = phase;
-        document.documentElement.dataset.dayPhase = phase;
-      }
-      try {
-        localStorage.setItem('rippleshe:userPhase', phase);
-      } catch {}
-    }
-
-    // 还原用户记忆的时相
-    try {
-      const savedPhase = localStorage.getItem('rippleshe:userPhase');
-      if (savedPhase && savedPhase !== 'auto') {
-        document.documentElement.dataset.devPhaseOverride = savedPhase;
-        document.documentElement.dataset.dayPhase = savedPhase;
-      }
-    } catch {}
-
-    document.querySelectorAll('[data-set-phase]').forEach(btn => {
+    dialog.querySelectorAll('[data-set-theme]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        setPhase(btn.dataset.setPhase);
+        const mode = btn.getAttribute('data-set-theme') || 'auto';
+        window.__ripplesheTheme?.setMode?.(mode);
+        syncActiveTheme();
         closePalette();
       });
     });
 
-    // 全局快捷键监听
-    let keyBuffer = '';
-    let keyBufferTimer = null;
+    window.addEventListener('keydown', (event) => {
+      const target = event.target;
+      const typing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable);
 
-    window.addEventListener('keydown', (e) => {
-      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-      if (activeTag === 'input' || activeTag === 'textarea') return;
-
-      if (e.key === '?' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) {
-        e.preventDefault();
-        if (dialog.open) closePalette(); else openPalette();
-        return;
+      if ((event.key === 'k' && (event.metaKey || event.ctrlKey)) || (!typing && event.key === '?' && !event.metaKey && !event.ctrlKey && !event.altKey)) {
+        event.preventDefault();
+        if (dialog.open) closePalette();
+        else openPalette();
       }
-
-      if (dialog.open) {
-        if (e.key === '1') { setPhase('dawn'); closePalette(); }
-        if (e.key === '2') { setPhase('day'); closePalette(); }
-        if (e.key === '3') { setPhase('dusk'); closePalette(); }
-        if (e.key === '4') { setPhase('night'); closePalette(); }
-        if (e.key === '0') { setPhase('auto'); closePalette(); }
-        return;
-      }
-
-      // 连续按键导航：如 g h -> 首页
-      const key = e.key.toLowerCase();
-      keyBuffer += key;
-      clearTimeout(keyBufferTimer);
-      keyBufferTimer = setTimeout(() => { keyBuffer = ''; }, 600);
-
-      if (keyBuffer === 'gh') { location.href = '/'; }
-      else if (keyBuffer === 'gg') { location.href = '/garden/'; }
-      else if (keyBuffer === 'gw') { location.href = '/works/'; }
-      else if (keyBuffer === 'gs') { location.href = '/works/sciplot/'; }
-      else if (keyBuffer === 'gc') { location.href = '/collection/'; }
-      else if (keyBuffer === 'gi') { location.href = '/scenes/'; }
-      else if (keyBuffer === 'gl') { location.href = '/life/'; }
-      else if (keyBuffer === 'gb') { location.href = '/guestbook/'; }
     });
   })();
 </script>
 
 <style>
-  .palette-open {
-    overflow: hidden;
-  }
   .quick-palette-dialog {
-    width: min(640px, calc(100vw - 32px));
-    max-height: calc(100vh - 48px);
+    width: min(36rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 3rem);
     margin: auto;
     padding: 0;
-    border: 1px solid var(--line-strong);
+    border: 0;
     background: transparent;
     color: var(--ink);
+    overscroll-behavior: contain;
   }
+
   .quick-palette-dialog::backdrop {
-    background: rgba(22, 26, 23, 0.72);
-    backdrop-filter: blur(8px);
+    background: var(--backdrop);
+    backdrop-filter: blur(6px);
   }
+
   .quick-palette-shell {
-    background: var(--paper-soft);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    background: var(--bg-elevated);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-modal);
     display: flex;
     flex-direction: column;
+    overflow: hidden;
   }
+
   .quick-palette-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--line);
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--rule);
   }
+
   .quick-palette-title {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 0.75rem;
   }
+
   .quick-palette-title b {
     display: block;
-    font-size: 16px;
-    font-family: var(--serif);
+    font-weight: 400;
+    font-size: var(--text-base);
   }
+
   .quick-palette-title small {
     display: block;
-    font-size: 10px;
-    color: var(--mist);
-    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
   }
-  .quick-palette-close {
-    background: transparent;
-    border: 1px solid var(--line);
-    padding: 4px 8px;
-    font-size: 11px;
-    color: var(--ink-soft);
-    cursor: pointer;
-  }
+
   .quick-palette-body {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+    padding: 1.25rem;
+    display: grid;
+    gap: 1.5rem;
     overflow-y: auto;
   }
-  .palette-section-label {
-    display: block;
-    font-size: var(--font-micro);
-    color: var(--sage);
-    letter-spacing: 0.08em;
-    margin-bottom: 10px;
+
+  .palette-label {
+    margin: 0 0 0.65rem;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: var(--text-xs);
   }
-  .palette-items-grid {
+
+  .palette-links {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
   }
-  .palette-item {
+
+  .palette-link {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    align-items: center;
-    padding: 10px 14px;
-    border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.3);
-    text-decoration: none;
-    color: var(--ink);
-    font-size: 13px;
-    transition: all 0.15s ease;
+    gap: 0.5rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--bg);
+    font-size: var(--text-sm);
+    transition: border-color 150ms var(--ease), color 150ms var(--ease);
   }
-  .palette-item:hover {
-    background: rgba(125, 146, 120, 0.12);
-    border-color: var(--moss);
-    transform: translateY(-1px);
+
+  .palette-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
-  .palette-item kbd {
-    font-size: 10px;
-    background: var(--paper-deep);
-    border: 1px solid var(--line);
-    padding: 2px 6px;
-    font-family: var(--sans);
-    color: var(--moss);
+
+  .palette-link small {
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
   }
-  .palette-phases-strip {
+
+  .palette-themes {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
   }
-  .phase-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 10px 6px;
-    border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.3);
+
+  .palette-theme-btn {
+    padding: 0.75rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--bg);
+    text-align: left;
     cursor: pointer;
+    transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+  }
+
+  .palette-theme-btn:hover,
+  .palette-theme-btn.is-active {
+    border-color: var(--accent);
+    background: var(--bg-wash);
+  }
+
+  .palette-theme-btn b {
+    display: block;
+    font-weight: 400;
+    font-size: var(--text-sm);
     color: var(--ink);
-    transition: all 0.15s ease;
   }
-  .phase-btn:hover {
-    background: rgba(125, 146, 120, 0.12);
-    border-color: var(--moss);
+
+  .palette-theme-btn small {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: 1.45;
   }
-  .phase-color-dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    margin-bottom: 6px;
-    border: 1px solid rgba(0,0,0,0.1);
-  }
-  .dot-dawn { background: #7f9989; }
-  .dot-day { background: #f3efe4; border-color: #3f5641; }
-  .dot-dusk { background: #d48b6f; }
-  .dot-night { background: #2a342c; }
-  .dot-auto { background: linear-gradient(135deg, #7f9989, #2a342c); }
-  .phase-btn b {
-    font-size: 12px;
-    font-family: var(--serif);
-  }
-  .phase-btn small {
-    font-size: 9px;
-    color: var(--mist);
-    margin-top: 2px;
-  }
-  .quick-palette-foot {
-    padding: 12px 20px;
-    border-top: 1px solid var(--line);
-    background: rgba(0, 0, 0, 0.02);
-    font-size: 11px;
-    color: var(--mist);
-  }
-  .quick-palette-foot code {
-    background: rgba(0,0,0,0.06);
-    padding: 1px 4px;
-    font-size: 10px;
-  }
-  @media (max-width: 600px) {
-    .palette-items-grid {
+
+  @media (max-width: 560px) {
+    .palette-links,
+    .palette-themes {
       grid-template-columns: 1fr;
-    }
-    .palette-phases-strip {
-      grid-template-columns: repeat(2, 1fr);
     }
   }
 </style>

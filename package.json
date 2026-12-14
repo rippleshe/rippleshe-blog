@@ -14,6 +14,8 @@
     "preview": "astro preview",
     "images": "node scripts/process-images.mjs",
     "content:sync": "node scripts/sync-content.mjs",
+    "content:lianyiji": "node scripts/sync-lianyiji.mjs",
+    "fonts:subset": "node scripts/subset-fonts.mjs",
     "studio": "node scripts/studio.mjs",
     "guestbook": "node scripts/guestbook-server.mjs",
     "audit:content": "node scripts/content-audit.mjs",

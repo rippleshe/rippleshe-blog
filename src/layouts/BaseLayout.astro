@@ -1,11 +1,13 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import ChuciAmbient from '../components/ChuciAmbient.astro';
 import GlobalImageViewer from '../components/GlobalImageViewer.astro';
 import QuickPalette from '../components/QuickPalette.astro';
-import '../styles/global.css';
-import '../styles/portal.css';
+import { site } from '../lib/site';
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/prose.css';
 import '../styles/viewer.css';
 
 interface Props {
@@ -16,16 +18,18 @@ interface Props {
   noindex?: boolean;
   image?: string;
 }
+
 const {
-  title = 'Rippleshe',
-  description = '一些字，一些日子，一些折腾。',
+  title = site.brand.name,
+  description = site.brand.description,
   lang = 'zh',
   className = '',
   noindex = false,
   image = '/favicon.svg',
 } = Astro.props;
-const pageTitle = title === 'Rippleshe' ? title : `${title} · Rippleshe`;
-const siteUrl = Astro.site ?? new URL('https://rippleshe.cyou');
+
+const pageTitle = title === site.brand.name ? title : `${title} · ${site.brand.name}`;
+const siteUrl = Astro.site ?? new URL(`https://${site.brand.domain}`);
 const canonicalURL = new URL(Astro.url.pathname, siteUrl);
 const ogImageURL = new URL(image, siteUrl);
 ---
@@ -33,12 +37,14 @@ const ogImageURL = new URL(image, siteUrl);
 <html lang={lang}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="theme-color" content="#f3efe4" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4efe2" />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex,nofollow,noarchive" />}
     <link rel="canonical" href={canonicalURL} />
-    <meta property="og:site_name" content="Rippleshe" />
+    <link rel="preload" href="/fonts/eb-garamond-regular.woff" as="font" type="font/woff" crossorigin />
+    <meta property="og:site_name" content={site.brand.name} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
@@ -51,45 +57,72 @@ const ogImageURL = new URL(image, siteUrl);
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{pageTitle}</title>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('has-js');
+        const STORAGE_KEY = 'rippleshe:themeMode';
+
+        function naturalPhaseOf(date) {
+          const hour = date.getHours();
+          if (hour >= 5 && hour < 8) return 'dawn';
+          if (hour >= 8 && hour < 17) return 'day';
+          if (hour >= 17 && hour < 20) return 'dusk';
+          return 'night';
+        }
+
+        function getMode() {
+          try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved === 'paper' || saved === 'night' || saved === 'auto') return saved;
+          } catch {}
+          return 'auto';
+        }
+
+        function applyTheme() {
+          const now = new Date();
+          const mode = getMode();
+          const naturalPhase = naturalPhaseOf(now);
+          const phaseOverride = root.dataset.devPhaseOverride;
+          const phase = phaseOverride || (mode === 'night' ? 'night' : mode === 'paper' ? 'day' : naturalPhase);
+          const theme = phase === 'night' ? 'night' : 'paper';
+
+          root.dataset.themeMode = mode;
+          root.dataset.theme = theme;
+          root.dataset.dayPhase = phase;
+
+          const metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) {
+            metaTheme.setAttribute('content', theme === 'night' ? '#142531' : '#f4efe2');
+          }
+          window.dispatchEvent(new CustomEvent('rippleshe:timechange', { detail: { mode, theme, phase } }));
+        }
+
+        window.__ripplesheTheme = {
+          getMode,
+          setMode(mode) {
+            const next = mode === 'paper' || mode === 'night' ? mode : 'auto';
+            try { localStorage.setItem(STORAGE_KEY, next); } catch {}
+            delete root.dataset.devPhaseOverride;
+            applyTheme();
+          },
+          refresh: applyTheme,
+        };
+
+        applyTheme();
+        window.setInterval(applyTheme, 60000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) applyTheme();
+        });
+      })();
+    </script>
   </head>
   <body class={className}>
     <a class="skip-link" href="#content">跳到正文</a>
-    <ChuciAmbient />
     <Header />
     <main id="content"><slot /></main>
     <Footer />
     <GlobalImageViewer />
     <QuickPalette />
-    <div class="site-ripple-layer" aria-hidden="true"></div>
-    <script is:inline>
-      document.documentElement.classList.add('has-js');
-      function paintDayPhase() {
-        const now = new Date();
-        const hour = now.getHours();
-        const naturalPhase = hour >= 5 && hour < 8 ? 'dawn' : hour >= 8 && hour < 17 ? 'day' : hour >= 17 && hour < 20 ? 'dusk' : 'night';
-        const phase = document.documentElement.dataset.devPhaseOverride || naturalPhase;
-        const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-        const changed = document.documentElement.dataset.dayPhase !== phase || document.documentElement.dataset.dayKey !== dayKey;
-        document.documentElement.dataset.dayPhase = phase;
-        document.documentElement.dataset.dayKey = dayKey;
-        if (changed) window.dispatchEvent(new CustomEvent('rippleshe:timechange', { detail: { phase, dayKey, naturalPhase } }));
-      }
-      paintDayPhase();
-      window.setInterval(paintDayPhase, 30000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) paintDayPhase(); });
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const rippleLayer = document.querySelector('.site-ripple-layer');
-      document.addEventListener('pointerdown', (event) => {
-        if (reduceMotion.matches || !rippleLayer) return;
-        const target = event.target instanceof Element ? event.target.closest('a, button') : null;
-        if (!target) return;
-        const ring = document.createElement('i');
-        ring.style.left = `${event.clientX}px`;
-        ring.style.top = `${event.clientY}px`;
-        rippleLayer.append(ring);
-        ring.addEventListener('animationend', () => ring.remove(), { once: true });
-      }, { passive: true });
-    </script>
   </body>
 </html>
-

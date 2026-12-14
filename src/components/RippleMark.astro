@@ -1,6 +1,8 @@
 ---
-interface Props { size?: number; }
-const { size = 48 } = Astro.props;
+interface Props {
+  size?: number;
+}
+const { size = 32 } = Astro.props;
 ---
 <svg class="ripple-mark" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
   <circle cx="22" cy="25" r="5.5" />
@@ -9,3 +11,38 @@ const { size = 48 } = Astro.props;
   <path d="M25 19c3-6 8-9 13-8-1 6-5 10-12 11" />
   <path d="M25 20c-1-5 0-9 3-13" />
 </svg>
+
+<style>
+  .ripple-mark {
+    overflow: visible;
+    flex-shrink: 0;
+  }
+
+  .ripple-mark circle,
+  .ripple-mark path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.15;
+    stroke-linecap: round;
+    opacity: 0.85;
+  }
+
+  .ripple-mark circle {
+    transform-origin: 22px 25px;
+    transition: transform 420ms var(--ease), opacity 420ms var(--ease);
+  }
+
+  :global(.brand:hover) .ripple-mark circle:nth-child(1) {
+    transform: scale(1.08);
+  }
+
+  :global(.brand:hover) .ripple-mark circle:nth-child(2) {
+    transform: scale(1.13);
+    opacity: 0.58;
+  }
+
+  :global(.brand:hover) .ripple-mark circle:nth-child(3) {
+    transform: scale(1.17);
+    opacity: 0.28;
+  }
+</style>

@@ -273,7 +273,12 @@ function patchFrontmatter(front, input) {
   }
   const tags = Array.isArray(input.tags) ? input.tags.map((tag) => String(tag).trim()).filter(Boolean) : [];
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(input.date || '')) ? input.date : localDateString();
-  const kind = ['小札','诗','词','短文','信','摘记'].includes(input.kind) ? input.kind : '小札';
+  const allowedKinds = new Set([
+    '小札', '小札四则', '诗', '现代诗', '七言诗', '五言诗', '词',
+    '偶句', '短文', '散文', '随笔', '游记', '散文诗', '小说片段',
+    '小说片段 · 编者拟题', '信', '书信', '赠句', '摘记',
+  ]);
+  const kind = allowedKinds.has(input.kind) ? input.kind : '小札';
   const values = new Map([
     ['title', ['title: ' + JSON.stringify(String(input.title || '').trim() || '无题小札')]],
     ['date', ['date: ' + date]],
@@ -326,7 +331,11 @@ export async function removeGardenNote(id) {
 
 export async function createGardenNote(input) {
   await fs.mkdir(GARDEN_ROOT, { recursive: true });
-  const kinds = new Set(['小札', '诗', '词', '短文', '信', '摘记']);
+  const kinds = new Set([
+    '小札', '小札四则', '诗', '现代诗', '七言诗', '五言诗', '词',
+    '偶句', '短文', '散文', '随笔', '游记', '散文诗', '小说片段',
+    '小说片段 · 编者拟题', '信', '书信', '赠句', '摘记',
+  ]);
   const title = String(input.title || '').trim() || '无题小札';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(input.date || '')) ? String(input.date) : localDateString();
   const kind = kinds.has(input.kind) ? input.kind : '小札';

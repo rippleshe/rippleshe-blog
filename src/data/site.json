@@ -1,18 +1,83 @@
 {
-  "manifesto": [
-    "探求系统底层的机理，再以严谨与克制重构自己的秩序。",
-    "在代码与算法之侧，记潇湘风物、晴雨流转与片刻诗思。",
-    "工程与文心，皆源于对真实世界的凝视与手造。"
+  "brand": {
+    "name": "Rippleshe",
+    "subtitle": "水边纸页",
+    "domain": "rippleshe.cyou",
+    "since": 2022,
+    "author": "rippleshe",
+    "surnameNote": "Ripple 是水面散开的涟漪，She 是姓氏“佘”。",
+    "description": "一些舍不得散去的文字、照片，和随手写成的程序。"
+  },
+  "preface": {
+    "heading": "把一些舍不得散去的日子，轻轻拢在这几页里。",
+    "paragraphs": [
+      "有时是一朵花，有时是一场雨；有时只是风经过，心里便起了涟漪。写下来的时候，未必想过要留下什么。多年后重读，才发现那些微小的欢喜与迟疑，还在字里等着。",
+      "兰芷在纸边生长，芙蓉照着水。愿你翻到某一页时，恰好遇见属于你的那一圈涟漪。"
+    ],
+    "epigraph": "河水追逐月亮，可月光一直在水里。"
+  },
+  "nav": [
+    { "href": "/garden/", "label": "芳洲" },
+    { "href": "/collection/", "label": "藏册" },
+    { "href": "/works/", "label": "造物" },
+    { "href": "/about/", "label": "关于" },
+    { "href": "/guestbook/", "label": "留字" }
   ],
-  "now": [
-    {"label":"SYSTEM","title":"数字花园与个人领域建设","note":"以克制排版与原生标准，筑造稳定沉静的内容领地。"},
-    {"label":"RESEARCH","title":"科研可视化体系与智能体系统","note":"打磨学术出版级绘图架构，探索决策与交互智能。"},
-    {"label":"ARCHIVE","title":"行旅志与生活图景记存","note":"岳麓、江流、窗前墨光，收录未曾被稀释的日常。"}
-  ],
-  "featuredWork": {
-    "name":"SciPlot Academic",
-    "href":"/works/sciplot/",
-    "description":"面向学术期刊与顶会论文的高精度科研绘图体系，内置 45+ 经典图表家族与出版级排版规范。",
-    "media":["/media/works/sciplot/01_multi_line.png"]
+  "github": {
+    "username": "rippleshe",
+    "excludeRepos": ["rippleshe", ".github"],
+    "hideTopic": "rippleshe-hide",
+    "featureTopics": ["featured", "showcase"]
+  },
+  "about": {
+    "intro": "一边写算法与工程，一边留住湖湘的风物、读书随想与散落的诗行。",
+    "bio": [
+      "习惯从底层机理把一件事理顺，也喜欢把工具打磨得克制而称手。写过的东西涵盖科研数据绘图、文档排版工具、音视频小工具和若干实验性想法。",
+      "技术之外，在文字里记录山水、雨夜、读书笔记和日常片刻。所有的诗、词、随笔和信件都以《美与浪漫集》为底本长期校订。"
+    ],
+    "now": [
+      {
+        "title": "个人数字花园重构",
+        "note": "围绕《美与浪漫集》重新梳理文字版式与阅读体验，去掉冗余装饰，让公开项目直接由 GitHub 同步。"
+      },
+      {
+        "title": "科研绘图与自动化工具",
+        "note": "持续打磨科研可视化工作流与日常顺手的小工具，关注清晰度、可复现与零配置体验。"
+      },
+      {
+        "title": "行旅记录与图文日记",
+        "note": "把散步、山径与阴晴光影按时间存进藏册，留给后来翻看。"
+      }
+    ],
+    "uses": [
+      {
+        "group": "写作与排版",
+        "items": ["XeLaTeX / 霞鹜新致宋 / 霞鹜文楷 / EB Garamond", "Markdown 与本地工作流脚本"]
+      },
+      {
+        "group": "研发与日常环境",
+        "items": ["Python 科学计算与绘图栈", "TypeScript / Node.js / Astro", "Git / VS Code / 机械键盘"]
+      },
+      {
+        "group": "记录与影像",
+        "items": ["随手拍下的日常与山路风物", "案头手稿与散页草图"]
+      }
+    ],
+    "resume": {
+      "location": "湖南 · 中国",
+      "focus": "科研可视化 · 桌面与 Web 工具 · 数字花园",
+      "educationAndPractice": "聚焦数据可视化规范、实用工具软件与跨平台界面工程，开源仓库全部托管于 GitHub。"
+    }
+  },
+  "footer": {
+    "note": "水波微澜，草木自深。",
+    "links": [
+      { "href": "/garden/", "label": "芳洲" },
+      { "href": "/collection/", "label": "藏册" },
+      { "href": "/works/", "label": "造物" },
+      { "href": "/about/", "label": "关于" },
+      { "href": "/guestbook/", "label": "留字" },
+      { "href": "https://github.com/rippleshe", "label": "GitHub", "external": true }
+    ]
   }
 }

@@ -1,19 +1,61 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import BotanicalSprig from '../components/BotanicalSprig.astro';
+import Ornament from '../components/Ornament.astro';
 ---
-<BaseLayout title="走错水岸了" description="这里没有这一页。">
-  <div class="shell not-found-page">
-    <BotanicalSprig variant="ruo" class="not-found-herb not-found-herb-a" />
-    <BotanicalSprig variant="hui" class="not-found-herb not-found-herb-b" />
-    <div class="not-found-rings" aria-hidden="true"><i></i><i></i><i></i></div>
-    <p class="eyebrow">404 · lost by the water</p>
-    <h1>走错<br /><em>水岸</em>了。</h1>
-    <p>这一页没有长出来，或者已经顺着水纹漂走了。</p>
+<BaseLayout title="走错水岸了" description="这一页没有找到，或者已经顺着水纹漂走了。">
+  <div class="shell page-shell not-found-page">
+    <Ornament variant="lotus-crest" />
+    <h1>走错水岸了</h1>
+    <p class="not-found-lead">
+      这一页并没有写下来，或者已在改版时汇入别的篇目。<br />
+      顺着门前的水声往回走吧。
+    </p>
     <div class="not-found-links">
-      <a class="rule-link" href="/">回到首页</a>
-      <a class="rule-link" href="/garden/">去芳洲走走</a>
+      <a class="btn btn-primary" href="/">回到门前</a>
+      <a class="btn" href="/garden/">进入芳洲</a>
     </div>
-    <small>RIPPLE / SHE · MISSING FOLIO 404</small>
+    <p class="not-found-code">404 · Page not found</p>
   </div>
 </BaseLayout>
+
+<style>
+  .not-found-page {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    padding-block: clamp(4rem, 10vw, 7.5rem);
+    gap: var(--space-4);
+  }
+
+  .not-found-page h1 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--text-display);
+    line-height: 1.15;
+  }
+
+  .not-found-lead {
+    margin: 0;
+    max-width: 30rem;
+    color: var(--ink-soft);
+    font-family: var(--font-kai);
+    font-size: var(--text-lg);
+    line-height: 1.85;
+  }
+
+  .not-found-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .not-found-code {
+    margin: var(--space-4) 0 0;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+  }
+</style>

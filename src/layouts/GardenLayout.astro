@@ -1,9 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import BotanicalSprig from '../components/BotanicalSprig.astro';
-import HerbDivider from '../components/HerbDivider.astro';
-import ChuciGlyph from '../components/ChuciGlyph.astro';
-import { formatDate } from '../lib/content';
+import Ornament from '../components/Ornament.astro';
+import { formatDate, gardenCategoryOf } from '../lib/content';
 
 interface Heading {
   depth: number;
@@ -14,22 +12,31 @@ interface Heading {
 interface Props {
   title: string;
   date: Date;
+  dateDisplay?: string;
   updated?: Date;
   kind: string;
+  layout?: string;
   tags?: string[];
   description?: string;
+  epigraph?: string;
+  editorialNote?: string;
   lang?: 'zh' | 'en';
   headings?: Heading[];
   wordCount?: number;
   readingMinutes?: number;
 }
+
 const {
   title,
   date,
+  dateDisplay,
   updated,
   kind,
+  layout = 'prose',
   tags = [],
   description,
+  epigraph,
+  editorialNote,
   lang = 'zh',
   headings = [],
   wordCount,
@@ -37,45 +44,22 @@ const {
 } = Astro.props;
 
 const tended = updated && formatDate(updated) !== formatDate(date) ? updated : undefined;
-const kindNotes: Record<string, string> = {
-  '诗': 'POEM / CLASSICAL METRE',
-  '词': 'LYRIC / WATERSIDE VERSE',
-  '信': 'LETTER / KEPT BETWEEN PAGES',
-  '短文': 'PROSE & ESSAY',
-  '小札': 'NOTE / OBSERVATION',
-  '摘记': 'CLIPPING & THOUGHTS',
-};
-const kindGlyph: 'lan' | 'ruo' | 'lotus' | 'vine' | 'hui' =
-  kind === '诗' ? 'lan' : kind === '词' ? 'lotus' : kind === '信' ? 'ruo' : kind === '小札' ? 'hui' : 'vine';
-
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
 const hasToc = tocHeadings.length >= 2;
+const category = gardenCategoryOf(kind);
+const backHref = category === 'poetry' ? '/garden/?view=poetry' : '/garden/';
 ---
-<BaseLayout title={title} description={description ?? title} lang={lang} className="garden-reading">
-  <!-- 顶部阅读进度条 -->
-  <div class="reading-progress-bar" id="reading-progress-bar" aria-hidden="true"></div>
+<BaseLayout title={title} description={description ?? title} lang={lang} className="garden-reading-page">
+  <div class="reading-progress" id="reading-progress-bar" aria-hidden="true"></div>
 
-  <!-- 阅读书签记忆恢复浮条 -->
-  <div class="reading-resume-banner" id="reading-resume-banner" hidden>
-    <span>上次研读至 <b id="resume-percent">--%</b></span>
-    <button type="button" id="resume-jump-btn">恢复位置 ↗</button>
-    <button type="button" id="resume-dismiss-btn" aria-label="关闭">✕</button>
-  </div>
-
-  <!-- 水印与侧向水波指示器 -->
-  <div class="reading-watermark" data-reading-watermark aria-hidden="true"><i></i><span></span></div>
-
-  <div class="reading-container">
+  <div class="shell reading-layout" data-has-toc={hasToc ? 'true' : 'false'}>
     {hasToc && (
-      <aside class="reading-sticky-toc" aria-label="侧边大纲导航">
-        <div class="sticky-toc-inner">
-          <div class="sticky-toc-head">
-            <small>OUTLINE · 篇目提要</small>
-            <span>{title}</span>
-          </div>
-          <ul class="sticky-toc-list">
+      <aside class="reading-toc-rail" aria-label="篇目目录">
+        <div class="reading-toc-sticky">
+          <p class="toc-heading">篇目提要</p>
+          <ul>
             {tocHeadings.map((h) => (
-              <li class={`toc-item depth-${h.depth}`}>
+              <li class={`toc-depth-${h.depth}`}>
                 <a href={`#${h.slug}`} data-toc-target={h.slug}>{h.text}</a>
               </li>
             ))}
@@ -84,532 +68,530 @@ const hasToc = tocHeadings.length >= 2;
       </aside>
     )}
 
-    <article class="reading-shell reading-shell-v2" data-kind={kind}>
-      <BotanicalSprig variant="lan" class="reading-botanical reading-botanical-left" />
-      <BotanicalSprig variant="hui" class="reading-botanical reading-botanical-right" />
-
-      <header class="reading-head reading-head-v2">
-        <div class="reading-topline">
-          <a class="eyebrow back-link" href="/garden/">← 回到芳洲</a>
-          <div class="reading-topline-right">
-            <div class="font-scale-control" aria-label="调整阅读字号">
-              <button type="button" id="font-decrease" title="缩小字号" aria-label="缩小字号">A-</button>
-              <button type="button" id="font-increase" title="放大字号" aria-label="放大字号">A+</button>
-            </div>
-            <button type="button" class="reading-action-btn" id="zen-toggle-btn" title="切换专注模式">
-              <span>沉浸</span>
+    <article class="reading-article" id="reading-article">
+      <header class="reading-header">
+        <div class="reading-topbar">
+          <a class="text-link" href={backHref}>← 回到芳洲</a>
+          <div class="reading-controls">
+            <button type="button" class="tool-btn" id="resume-reading-btn" hidden>
+              续读至 <span id="resume-percent">0%</span>
             </button>
-            <button type="button" class="reading-action-btn" id="copy-article-link">
-              <span>分享此篇</span>
+            <button type="button" class="tool-btn" id="font-size-toggle" aria-label="切换阅读字号">
+              字号：标准
             </button>
-            <span class="reading-folio">FOLIO {String(date.getMonth() + 1).padStart(2, '0')} / {String(date.getDate()).padStart(2, '0')}</span>
+            <button type="button" class="tool-btn" id="zen-toggle-btn" aria-pressed="false">
+              专注阅读
+            </button>
+            <button type="button" class="tool-btn" id="copy-article-link">
+              复制链接
+            </button>
           </div>
         </div>
 
-        <div class="reading-title-frame">
-          <span class="reading-frame-leaf reading-frame-leaf-a" aria-hidden="true">◇</span>
-          <span class="reading-frame-leaf reading-frame-leaf-b" aria-hidden="true">◇</span>
-          <p class="specimen-no">CHRONICLE / {date.getFullYear()}</p>
+        <div class="reading-title-block">
+          <p class="reading-kind">{kind}</p>
           <h1>{title}</h1>
-          <p class="reading-kind-note">{kindNotes[kind] ?? 'LITERARY MANUSCRIPT'}</p>
-          {kind === '信' && <span class="letter-seal" aria-hidden="true">信</span>}
-        </div>
-
-        <div class="reading-meta reading-meta-v2">
-          <time datetime={date.toISOString()}>记于 {formatDate(date)}</time>
-          {tended && <><span aria-hidden="true">·</span><time datetime={tended.toISOString()}>理于 {formatDate(tended)}</time></>}
-          <span aria-hidden="true">·</span>
-          <span>{kind}</span>
-          {wordCount && wordCount > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{wordCount} 字</span>
-              <span aria-hidden="true">·</span>
-              <span>约 {readingMinutes} 分钟</span>
-            </>
-          )}
-        </div>
-
-        {tags.length > 0 && (
-          <div class="tag-line tag-line-v2" aria-label="意象标签">
-            {tags.map((tag, index) => <span><small>{String(index + 1).padStart(2, '0')}</small> #{tag}</span>)}
+          <div class="reading-meta">
+            <time datetime={date.toISOString()}>{formatDate(date, dateDisplay)}</time>
+            {tended && (
+              <>
+                <span aria-hidden="true">·</span>
+                <time datetime={tended.toISOString()}>修订于 {formatDate(tended)}</time>
+              </>
+            )}
+            {wordCount && wordCount > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{wordCount} 字</span>
+                <span aria-hidden="true">·</span>
+                <span>约 {readingMinutes} 分钟</span>
+              </>
+            )}
           </div>
+          <Ornament variant="title-ripple" class="reading-ornament" />
+        </div>
+
+        {epigraph && (
+          <blockquote class="reading-epigraph">
+            <p>{epigraph}</p>
+            <footer>——题记</footer>
+          </blockquote>
+        )}
+
+        {hasToc && (
+          <details class="reading-toc-mobile">
+            <summary>篇目提要</summary>
+            <ul>
+              {tocHeadings.map((h) => (
+                <li class={`toc-depth-${h.depth}`}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </header>
 
-      {hasToc && (
-        <nav class="reading-toc-box mobile-only-toc" aria-label="篇目提要">
-          <div class="reading-toc-head">
-            <small class="eyebrow">TABLE OF CONTENTS · 篇目提要</small>
-          </div>
-          <ul class="reading-toc-list">
-            {tocHeadings.map((h) => (
-              <li class={`toc-depth-${h.depth}`}>
-                <a href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <div class="reading-prose" id="article-prose" data-layout={layout}>
+        <slot />
+      </div>
+
+      {editorialNote && (
+        <aside class="reading-editorial-note" aria-label="校订附注">
+          <span>校注</span>
+          <p>{editorialNote}</p>
+        </aside>
       )}
 
-      <HerbDivider label="正文 · the text" quiet={true} />
-      <div class="prose prose-v2" id="article-prose"><slot /></div>
-      <slot name="after-prose" />
-
-      <footer class="reading-end reading-end-v2">
-        <div class="reading-end-botanical">
-          <div class="reading-end-plants">
-            <BotanicalSprig variant="ruo" />
-            <ChuciGlyph variant={kindGlyph} compact={true} class="reading-chuci-glyph" />
-          </div>
-          <div>
-            <span class="tiny-ripple" aria-hidden="true"></span>
-            <p class="eyebrow">Epilogue · 篇末印存</p>
-            <strong>余韵悠长，落款成章。</strong>
-            <small>岁月深浅皆入字，水纹泛起处，思绪明澈。</small>
-          </div>
+      {tags.length > 0 && (
+        <div class="reading-tags" aria-label="篇目标签">
+          {tags.map((tag) => (
+            <a class="pill" href={`/garden/?tag=${encodeURIComponent(tag)}`}>#{tag}</a>
+          ))}
         </div>
-        <a class="rule-link" href="/garden/">返回芳洲篇目</a>
-      </footer>
+      )}
+
+      <slot name="after-prose" />
     </article>
   </div>
 
-  <div id="reading-toast" class="reading-toast" role="status" aria-live="polite" hidden>已完成</div>
+  <button type="button" class="zen-exit-pill" id="zen-exit-pill" hidden>
+    退出专注阅读 (Esc)
+  </button>
+
+  <div id="reading-toast" class="reading-toast" role="status" aria-live="polite" hidden></div>
 
   <script is:inline>
     (() => {
-      // 1. 顶部进度条与水印动画
+      const article = document.getElementById('reading-article');
+      const prose = document.getElementById('article-prose');
       const bar = document.getElementById('reading-progress-bar');
-      const marker = document.querySelector('[data-reading-watermark]');
-      const article = document.querySelector('.reading-shell-v2');
-      if (!article) return;
+      if (!article || !prose) return;
 
+      const bmKey = `rippleshe:ratio:${location.pathname}`;
       let ticking = false;
-      const updateProgress = () => {
-        const totalHeight = article.offsetHeight - window.innerHeight * 0.4;
-        const currentScroll = window.scrollY - article.offsetTop;
-        const progress = Math.min(1, Math.max(0, currentScroll / Math.max(1, totalHeight)));
-        
-        if (bar) bar.style.width = `${(progress * 100).toFixed(1)}%`;
-        if (marker instanceof HTMLElement) {
-          marker.style.setProperty('--reading-progress', String(progress));
-          marker.dataset.complete = progress > 0.985 ? 'true' : 'false';
-        }
 
-        // 保存书签位置
+      function currentRatio() {
+        const total = Math.max(1, article.offsetHeight - window.innerHeight * 0.5);
+        const passed = window.scrollY - article.offsetTop;
+        return Math.min(1, Math.max(0, passed / total));
+      }
+
+      function updateProgress() {
+        const ratio = currentRatio();
+        if (bar) bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
         try {
-          if (progress > 0.05 && progress < 0.95) {
-            localStorage.setItem(`rippleshe:bm:${location.pathname}`, String(window.scrollY));
-          } else if (progress >= 0.95) {
-            localStorage.removeItem(`rippleshe:bm:${location.pathname}`);
+          if (ratio > 0.08 && ratio < 0.92) {
+            localStorage.setItem(bmKey, ratio.toFixed(3));
+          } else if (ratio >= 0.92) {
+            localStorage.removeItem(bmKey);
           }
         } catch {}
         ticking = false;
-      };
+      }
 
-      // 检查书签恢复
-      const resumeBanner = document.getElementById('reading-resume-banner');
-      const resumePercent = document.getElementById('resume-percent');
-      const resumeJump = document.getElementById('resume-jump-btn');
-      const resumeDismiss = document.getElementById('resume-dismiss-btn');
-      try {
-        const savedY = Number(localStorage.getItem(`rippleshe:bm:${location.pathname}`) || '0');
-        if (savedY > 300 && resumeBanner) {
-          const totalH = article.offsetHeight || 1;
-          const p = Math.min(99, Math.max(1, Math.round((savedY / totalH) * 100)));
-          if (resumePercent) resumePercent.textContent = `${p}%`;
-          resumeBanner.hidden = false;
-          resumeJump?.addEventListener('click', () => {
-            window.scrollTo({ top: savedY, behavior: 'smooth' });
-            resumeBanner.hidden = true;
-          });
-          resumeDismiss?.addEventListener('click', () => {
-            resumeBanner.hidden = true;
-          });
-        }
-      } catch {}
-
-      // 沉浸模式切换
-      const zenBtn = document.getElementById('zen-toggle-btn');
-      zenBtn?.addEventListener('click', () => {
-        const isZen = document.body.classList.toggle('zen-mode-active');
-        zenBtn.classList.toggle('active', isZen);
-        showToast(isZen ? '已开启沉浸模式' : '已退出沉浸模式');
-      });
-
-      const onRequest = () => {
+      window.addEventListener('scroll', () => {
         if (!ticking) {
           requestAnimationFrame(updateProgress);
           ticking = true;
         }
-      };
-
+      }, { passive: true });
+      window.addEventListener('resize', updateProgress, { passive: true });
       updateProgress();
-      window.addEventListener('scroll', onRequest, { passive: true });
-      window.addEventListener('resize', onRequest, { passive: true });
 
-      // 2. 复制链接功能
-      const copyBtn = document.getElementById('copy-article-link');
+      // Gentle inline resume trigger (ratio-based, immune to font/viewport resize)
+      const resumeBtn = document.getElementById('resume-reading-btn');
+      const resumePct = document.getElementById('resume-percent');
+      try {
+        const savedRatio = Number(localStorage.getItem(bmKey) || '0');
+        if (savedRatio > 0.08 && savedRatio < 0.92 && resumeBtn && resumePct) {
+          resumePct.textContent = `${Math.round(savedRatio * 100)}%`;
+          resumeBtn.hidden = false;
+          resumeBtn.addEventListener('click', () => {
+            const total = Math.max(1, article.offsetHeight - window.innerHeight * 0.5);
+            window.scrollTo({ top: article.offsetTop + total * savedRatio, behavior: 'smooth' });
+            resumeBtn.hidden = true;
+          });
+        }
+      } catch {}
+
+      // Toast feedback
       const toast = document.getElementById('reading-toast');
-      function showToast(msg) {
+      let toastTimer = null;
+      function showToast(message) {
         if (!toast) return;
-        toast.textContent = msg;
+        toast.textContent = message;
         toast.hidden = false;
-        toast.classList.add('show');
-        setTimeout(() => {
-          toast.classList.remove('show');
-          setTimeout(() => { toast.hidden = true; }, 300);
-        }, 2000);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 2200);
       }
 
-      if (copyBtn) {
-        copyBtn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(window.location.href);
-            showToast('文章链接已复制到剪贴板');
-          } catch (e) {
-            console.error(e);
-          }
-        });
-      }
-
-      // 3. 字号缩放调节
-      const prose = document.getElementById('article-prose');
-      const decBtn = document.getElementById('font-decrease');
-      const incBtn = document.getElementById('font-increase');
-      let currentScale = 1.0;
-
-      decBtn?.addEventListener('click', () => {
-        if (currentScale > 0.85) {
-          currentScale = Math.max(0.85, currentScale - 0.08);
-          prose.style.setProperty('--font-scale', currentScale.toFixed(2));
-          showToast(`字号: ${(currentScale * 100).toFixed(0)}%`);
+      // Copy link
+      document.getElementById('copy-article-link')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          showToast('已复制文章链接');
+        } catch {
+          showToast('未能读取剪贴板');
         }
       });
 
-      incBtn?.addEventListener('click', () => {
-        if (currentScale < 1.35) {
-          currentScale = Math.min(1.35, currentScale + 0.08);
-          prose.style.setProperty('--font-scale', currentScale.toFixed(2));
-          showToast(`字号: ${(currentScale * 100).toFixed(0)}%`);
+      // Font scale toggle (persisted)
+      const scaleBtn = document.getElementById('font-size-toggle');
+      const SCALE_KEY = 'rippleshe:fontScale';
+      function applyScale(mode) {
+        const isLarge = mode === 'large';
+        prose.style.setProperty('--font-scale', isLarge ? '1.14' : '1');
+        if (scaleBtn) scaleBtn.textContent = isLarge ? '字号：舒展' : '字号：标准';
+      }
+      try {
+        applyScale(localStorage.getItem(SCALE_KEY) === 'large' ? 'large' : 'standard');
+      } catch {}
+      scaleBtn?.addEventListener('click', () => {
+        const current = prose.style.getPropertyValue('--font-scale') === '1.14' ? 'large' : 'standard';
+        const next = current === 'large' ? 'standard' : 'large';
+        applyScale(next);
+        try { localStorage.setItem(SCALE_KEY, next); } catch {}
+        showToast(next === 'large' ? '已切换至舒展字号' : '已恢复标准字号');
+      });
+
+      // Zen reading mode with clear Esc / pill exit
+      const zenBtn = document.getElementById('zen-toggle-btn');
+      const zenExitPill = document.getElementById('zen-exit-pill');
+      function setZen(active) {
+        document.body.classList.toggle('zen-mode', active);
+        if (zenBtn) zenBtn.setAttribute('aria-pressed', String(active));
+        if (zenExitPill) zenExitPill.hidden = !active;
+      }
+      zenBtn?.addEventListener('click', () => setZen(!document.body.classList.contains('zen-mode')));
+      zenExitPill?.addEventListener('click', () => setZen(false));
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
+          setZen(false);
         }
       });
 
-      // 4. 正文内代码块自动注入复制按钮
-      prose?.querySelectorAll('pre').forEach((pre) => {
+      // Code block copy buttons
+      prose.querySelectorAll('pre').forEach((pre) => {
         if (pre.querySelector('.code-copy-btn')) return;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'code-copy-btn';
         btn.textContent = '复制';
-        btn.title = '复制代码';
         btn.addEventListener('click', async () => {
-          const code = pre.querySelector('code')?.textContent || pre.textContent;
+          const text = pre.querySelector('code')?.textContent || pre.textContent || '';
           try {
-            await navigator.clipboard.writeText(code);
-            btn.textContent = '已复制！';
-            setTimeout(() => { btn.textContent = '复制'; }, 2000);
-          } catch (e) {
-            console.error(e);
-          }
+            await navigator.clipboard.writeText(text);
+            btn.textContent = '已复制';
+            setTimeout(() => { btn.textContent = '复制'; }, 1800);
+          } catch {}
         });
-        pre.style.position = 'relative';
         pre.appendChild(btn);
       });
 
-      // 5. 正文图片自动挂载全局灯箱
-      prose?.querySelectorAll('img').forEach((img) => {
+      // Auto-mount lightbox on prose images
+      prose.querySelectorAll('img').forEach((img) => {
         img.setAttribute('data-lightbox', 'true');
-        img.style.cursor = 'zoom-in';
       });
 
-      // 6. 侧边 Sticky TOC 的 Scrollspy
-      const tocLinks = Array.from(document.querySelectorAll('.sticky-toc-list a'));
+      // Scrollspy for desktop TOC
+      const tocLinks = Array.from(document.querySelectorAll('.reading-toc-sticky a[data-toc-target]'));
       if (tocLinks.length > 0) {
-        const headings = tocLinks.map(link => {
-          const id = link.getAttribute('data-toc-target');
-          return id ? document.getElementById(id) : null;
-        }).filter(Boolean);
-
-        const observer = new IntersectionObserver((entries) => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting) {
-              const id = entry.target.id;
-              tocLinks.forEach(link => {
-                if (link.getAttribute('data-toc-target') === id) {
-                  link.classList.add('is-active');
-                } else {
-                  link.classList.remove('is-active');
-                }
-              });
+        const targets = tocLinks
+          .map((link) => document.getElementById(link.getAttribute('data-toc-target') || ''))
+          .filter(Boolean);
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                const id = entry.target.id;
+                tocLinks.forEach((link) => {
+                  link.classList.toggle('is-active', link.getAttribute('data-toc-target') === id);
+                });
+              }
             }
-          });
-        }, { rootMargin: '0px 0px -60% 0px' });
-
-        headings.forEach(h => observer.observe(h));
+          },
+          { rootMargin: '-12% 0px -65% 0px' },
+        );
+        targets.forEach((el) => observer.observe(el));
       }
     })();
   </script>
-
-  <style>
-    :global(html) {
-      scroll-behavior: smooth;
-    }
-    .reading-progress-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 3px;
-      width: 0%;
-      background: linear-gradient(90deg, var(--moss) 0%, var(--sage) 100%);
-      z-index: 100;
-      transition: width 0.1s linear;
-      pointer-events: none;
-    }
-    .reading-container {
-      position: relative;
-      display: flex;
-      justify-content: center;
-      gap: 48px;
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 0 16px;
-    }
-    .reading-sticky-toc {
-      display: none;
-      width: 220px;
-      position: sticky;
-      top: 100px;
-      height: fit-content;
-      max-height: calc(100vh - 140px);
-      overflow-y: auto;
-      padding-right: 12px;
-      margin-top: 120px;
-    }
-    @media (min-width: 1140px) {
-      .reading-sticky-toc {
-        display: block;
-      }
-      .mobile-only-toc {
-        display: none !important;
-      }
-    }
-    .sticky-toc-inner {
-      border-left: 2px solid var(--line);
-      padding-left: 14px;
-    }
-    .sticky-toc-head {
-      margin-bottom: 12px;
-    }
-    .sticky-toc-head small {
-      display: block;
-      font-size: var(--font-micro);
-      color: var(--sage);
-      letter-spacing: 0.08em;
-    }
-    .sticky-toc-head span {
-      display: block;
-      font-size: 13px;
-      font-family: var(--serif);
-      color: var(--ink);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
-    .sticky-toc-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .sticky-toc-list a {
-      font-size: 12px;
-      line-height: 1.45;
-      color: var(--ink-soft);
-      text-decoration: none;
-      display: block;
-      transition: color 0.15s ease, transform 0.15s ease;
-    }
-    .sticky-toc-list a:hover {
-      color: var(--moss);
-      transform: translateX(2px);
-    }
-    .sticky-toc-list a.is-active {
-      color: var(--moss);
-      font-weight: 600;
-      border-left: 2px solid var(--moss);
-      margin-left: -16px;
-      padding-left: 14px;
-    }
-    .sticky-toc-list .depth-3 {
-      padding-left: 10px;
-    }
-    .sticky-toc-list .depth-4 {
-      padding-left: 20px;
-    }
-    .reading-topline-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .font-scale-control {
-      display: flex;
-      border: 1px solid var(--line);
-      background: rgba(248, 245, 237, 0.4);
-    }
-    .font-scale-control button {
-      background: transparent;
-      border: 0;
-      color: var(--moss);
-      font-size: 11px;
-      padding: 3px 6px;
-      cursor: pointer;
-      font-family: var(--sans);
-      transition: background 0.15s ease;
-    }
-    .font-scale-control button:hover {
-      background: rgba(125, 146, 120, 0.15);
-    }
-    .reading-resume-banner {
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 105;
-      background: rgba(248, 245, 237, 0.95);
-      border: 1px solid var(--line-strong);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-      padding: 6px 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 12px;
-      color: var(--ink);
-    }
-    .reading-resume-banner[hidden] { display: none; }
-    .reading-resume-banner b { color: var(--moss); }
-    .reading-resume-banner button {
-      background: transparent;
-      border: 0;
-      color: var(--moss);
-      font-size: 11px;
-      cursor: pointer;
-      font-family: var(--sans);
-      text-decoration: underline;
-    }
-    .zen-toggle-btn.active {
-      background: var(--moss) !important;
-      color: #fff !important;
-    }
-    :global(body.zen-mode-active .site-header),
-    :global(body.zen-mode-active .site-footer),
-    :global(body.zen-mode-active .reading-watermark),
-    :global(body.zen-mode-active .reading-sticky-toc),
-    :global(body.zen-mode-active .reading-botanical) {
-      display: none !important;
-    }
-    .reading-action-btn {
-      background: transparent;
-      border: 1px solid var(--line);
-      color: var(--moss);
-      font-size: 11px;
-      padding: 3px 8px;
-      cursor: pointer;
-      font-family: var(--sans);
-      transition: all 0.2s ease;
-    }
-    .reading-action-btn:hover {
-      background: rgba(125, 146, 120, 0.1);
-      border-color: var(--line-strong);
-    }
-    .reading-toc-box {
-      margin: 28px 0;
-      padding: 18px 22px;
-      background: rgba(248, 245, 237, 0.45);
-      border: 1px solid var(--line);
-      border-left: 3px solid var(--moss);
-    }
-    .reading-toc-head {
-      margin-bottom: 10px;
-    }
-    .reading-toc-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .reading-toc-list a {
-      font-size: 13px;
-      color: var(--ink);
-      text-decoration: none;
-      transition: color 0.15s ease;
-    }
-    .reading-toc-list a:hover {
-      color: var(--moss);
-    }
-    .toc-depth-3 {
-      padding-left: 14px;
-      font-size: 12px;
-    }
-    .toc-depth-4 {
-      padding-left: 28px;
-      font-size: 11px;
-    }
-    :global(.code-copy-btn) {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: rgba(255, 255, 255, 0.7);
-      border: 1px solid var(--line);
-      padding: 2px 7px;
-      font-size: 10px;
-      color: var(--ink-soft);
-      cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.2s ease, background 0.2s ease;
-    }
-    :global(pre:hover .code-copy-btn) {
-      opacity: 1;
-    }
-    :global(.code-copy-btn:hover) {
-      background: #fff;
-      color: var(--moss);
-    }
-    :global(.prose) {
-      font-size: calc(17px * var(--font-scale, 1));
-      line-height: calc(1.85 * var(--font-scale, 1));
-    }
-    .reading-toast {
-      position: fixed;
-      bottom: 32px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #252e26;
-      color: #e5ede3;
-      padding: 8px 18px;
-      font-size: 12px;
-      border-radius: 4px;
-      opacity: 0;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      z-index: 1000;
-      pointer-events: none;
-    }
-    .reading-toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-    .reading-watermark { --reading-progress:0; position:fixed; z-index:12; right:max(18px,calc((100vw - 1180px)/2 - 46px)); top:28vh; width:24px; height:44vh; pointer-events:none; opacity:.72; }
-    .reading-watermark i { position:absolute; left:11px; top:0; width:1px; height:100%; background:rgba(63,86,65,.09); overflow:hidden; }
-    .reading-watermark i::after { content:''; position:absolute; left:0; bottom:0; width:1px; height:calc(var(--reading-progress) * 100%); background:linear-gradient(to top,rgba(63,86,65,.5),rgba(125,146,120,.28)); transition:height .12s linear; }
-    .reading-watermark span { position:absolute; left:4px; top:calc(var(--reading-progress) * (100% - 14px)); width:15px; height:8px; border:1px solid rgba(63,86,65,.38); border-radius:90% 10% 90% 10%; transform:rotate(-35deg); transition:top .12s linear,transform .5s ease,background .5s ease; background:rgba(243,239,228,.78); }
-    .reading-watermark span::after { content:''; position:absolute; left:2px; top:3px; width:10px; height:1px; background:rgba(63,86,65,.2); transform:rotate(-12deg); }
-    .reading-watermark[data-complete='true'] span { transform:rotate(4deg) scale(1.08); background:rgba(125,146,120,.12); }
-    @media(max-width:1100px){ .reading-watermark{display:none} }
-    @media(prefers-reduced-motion:reduce){ .reading-watermark i::after,.reading-watermark span{transition:none} }
-  </style>
 </BaseLayout>
+
+<style>
+  .reading-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 60;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  .reading-layout {
+    padding-block: clamp(2rem, 4.5vw, 3.75rem) var(--space-10);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .reading-layout[data-has-toc='true'] {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+
+  .reading-toc-rail {
+    position: sticky;
+    top: 5.5rem;
+    border-left: 1px solid var(--rule);
+    padding-left: 1rem;
+  }
+
+  .toc-heading {
+    margin: 0 0 0.75rem;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+  }
+
+  .reading-toc-sticky ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .reading-toc-sticky a {
+    display: block;
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    color: var(--ink-soft);
+    transition: color 150ms var(--ease);
+  }
+
+  .reading-toc-sticky a:hover,
+  .reading-toc-sticky a.is-active {
+    color: var(--accent);
+  }
+
+  .reading-toc-sticky .toc-depth-3 {
+    padding-left: 0.75rem;
+  }
+
+  .reading-toc-sticky .toc-depth-4 {
+    padding-left: 1.5rem;
+  }
+
+  .reading-article {
+    width: min(var(--measure), 100%);
+    margin-inline: auto;
+  }
+
+  .reading-layout[data-has-toc='true'] .reading-article {
+    margin-inline: 0;
+  }
+
+  .reading-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .reading-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .reading-title-block {
+    padding-block: var(--space-8) var(--space-6);
+    text-align: center;
+  }
+
+  .reading-kind {
+    margin: 0 0 0.75rem;
+    color: var(--accent);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+  }
+
+  .reading-title-block h1 {
+    margin: 0 auto;
+    max-width: 24ch;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.85rem, 3.8vw, 2.75rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .reading-meta {
+    margin-top: var(--space-4);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.reading-ornament) {
+    margin: var(--space-5) auto 0;
+  }
+
+  .reading-epigraph {
+    margin: 0 auto var(--space-6);
+    max-width: 34rem;
+    padding: var(--space-4) var(--space-5);
+    border-left: 2px solid var(--gold);
+    background: var(--bg-elevated);
+    color: var(--ink-soft);
+    font-family: var(--font-kai);
+  }
+
+  .reading-epigraph p {
+    margin: 0;
+  }
+
+  .reading-epigraph footer {
+    margin-top: 0.45rem;
+    text-align: right;
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+  }
+
+  .reading-toc-mobile {
+    display: none;
+    margin-bottom: var(--space-6);
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    font-size: var(--text-sm);
+  }
+
+  .reading-toc-mobile summary {
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+  }
+
+  .reading-toc-mobile ul {
+    list-style: none;
+    margin: 0.65rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .reading-toc-mobile a {
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+  }
+
+  .reading-editorial-note {
+    margin-top: var(--space-8);
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: baseline;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+
+  .reading-editorial-note span {
+    color: var(--seal);
+    font-family: var(--font-kai);
+  }
+
+  .reading-editorial-note p {
+    margin: 0;
+    line-height: 1.65;
+  }
+
+  .reading-tags {
+    margin-top: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  :global(body.zen-mode .site-header),
+  :global(body.zen-mode .site-footer),
+  :global(body.zen-mode .reading-toc-rail),
+  :global(body.zen-mode .reading-echoes),
+  :global(body.zen-mode .reading-time-trail) {
+    display: none !important;
+  }
+
+  :global(body.zen-mode .reading-layout) {
+    grid-template-columns: 1fr !important;
+    padding-top: 3rem;
+  }
+
+  :global(body.zen-mode .reading-article) {
+    margin-inline: auto !important;
+  }
+
+  .zen-exit-pill {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 90;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg-elevated);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    box-shadow: var(--shadow-soft);
+    cursor: pointer;
+  }
+
+  .reading-toast {
+    position: fixed;
+    bottom: 1.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 110;
+    padding: 0.45rem 1rem;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    box-shadow: var(--shadow-soft);
+  }
+
+  @media (max-width: 1080px) {
+    .reading-layout[data-has-toc='true'] {
+      grid-template-columns: 1fr;
+    }
+    .reading-toc-rail {
+      display: none;
+    }
+    .reading-toc-mobile {
+      display: block;
+    }
+  }
+</style>

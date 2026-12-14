@@ -1,145 +1,498 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import BotanicalSprig from '../../components/BotanicalSprig.astro';
-import HerbDivider from '../../components/HerbDivider.astro';
-import GardenWayfinder from '../../components/GardenWayfinder.astro';
-import ChuciGlyph from '../../components/ChuciGlyph.astro';
-import { galleryPhotos as photos, documents, formatLibraryDate } from '../../lib/library';
+import { getCollection } from 'astro:content';
+import {
+  documents,
+  formatLibraryDate,
+  galleryPhotos as photos,
+  libraryItems,
+} from '../../lib/library';
+import { formatDate, gardenUrl, titleOf } from '../../lib/content';
+import { folioMemberKey, folioUrl, publicFolios } from '../../lib/folios';
+
 const dev = import.meta.env.DEV;
-const fallbackGallerySizes = ['wide', 'narrow', 'standard', 'narrow', 'wide', 'standard', 'standard'] as const;
-const galleryRatioOf = (item: (typeof photos)[number]) => {
-  if (item.galleryRatio) return item.galleryRatio;
-  const ratio = item.width && item.height ? item.width / item.height : 1;
-  return ratio > 1.8 ? 'cinematic' : ratio > 1.12 ? 'landscape' : ratio < .82 ? 'portrait' : 'square';
-};
+
+// Timeline stream (formerly /life/) merged cleanly into /collection/?view=timeline
+const gardenEntries = (await getCollection('garden', ({ data }) => data.publish)).map((entry) => ({
+  id: `g-${entry.id}`,
+  memberKey: `garden:${entry.id.replace(/\.mdx?$/, '')}`,
+  type: '文字' as const,
+  title: titleOf(entry),
+  date: entry.data.date.toISOString(),
+  dateLabel: formatDate(entry.data.date, entry.data.dateDisplay),
+  href: gardenUrl(entry),
+  kind: entry.data.kind,
+  tags: entry.data.tags,
+  thumb: undefined as string | undefined,
+}));
+
+const mediaEntries = libraryItems.map((item) => ({
+  id: item.id,
+  memberKey: `library:${item.id}`,
+  type: item.type === 'photo' ? ('影像' as const) : ('文档' as const),
+  title: item.title,
+  date: item.date,
+  dateLabel: formatLibraryDate(item.date),
+  href: item.type === 'photo' ? `#media-${item.id}` : item.src,
+  kind: item.type === 'photo' ? '影像' : item.ext || '文档',
+  tags: item.tags,
+  thumb: item.thumb,
+}));
+
+const covered = new Set(publicFolios.flatMap((folio) => folio.items.map(folioMemberKey)));
+const libraryById = new Map(libraryItems.map((item) => [item.id, item]));
+const folioEntries = publicFolios.map((folio) => {
+  const coverRef = folio.items.find((item) => item.source === 'library' && libraryById.get(item.ref)?.type === 'photo');
+  const cover = coverRef ? libraryById.get(coverRef.ref) : undefined;
+  return {
+    id: `f-${folio.id}`,
+    memberKey: '',
+    type: '册页' as const,
+    title: folio.title,
+    date: `${folio.date}T12:00:00`,
+    dateLabel: folio.date.replaceAll('-', '.'),
+    href: folioUrl(folio),
+    kind: `${folio.items.length} 项`,
+    tags: [] as string[],
+    thumb: cover?.thumb,
+  };
+});
+
+const timelineAll = [
+  ...folioEntries,
+  ...gardenEntries.filter((item) => !covered.has(item.memberKey)),
+  ...mediaEntries.filter((item) => !covered.has(item.memberKey)),
+].sort((a, b) => new Date(b.date).valueOf() - new Date(a.date).valueOf());
+
+const monthGroups = new Map<string, typeof timelineAll>();
+for (const item of timelineAll) {
+  const d = new Date(item.date);
+  const key = `${d.getFullYear()} 年 ${String(d.getMonth() + 1).padStart(2, '0')} 月`;
+  monthGroups.set(key, [...(monthGroups.get(key) || []), item]);
+}
 ---
-<BaseLayout title="藏册" description="照片、文档与愿意留下来的东西。">
-  <div class="shell collection-page">
-    <header class="collection-hero">
+<BaseLayout title="藏册" description="光影、手稿、文档与岁序日录。">
+  <div class="shell page-shell collection-page">
+    <header class="page-header collection-header">
       <div>
-        <p class="eyebrow">Collected matter · archive room</p>
         <h1>藏册</h1>
-        <p class="collection-lead">把走过的路、见过的光和舍不得丢的纸页收在一处。翻到哪一页，哪一页就是当时。</p>
-        <div class="collection-counts"><span><b>{photos.length}</b> 影像</span><span><b>{documents.length}</b> 文档</span></div>
-        {dev && <div class="collection-owner-tools"><a class="collection-add-button" href="http://127.0.0.1:4175#record" target="_blank" rel="noreferrer"><span>＋</span><div><b>添一页</b><small>影像 · 纸页 · 小札</small></div></a><a class="collection-add-button collection-layout-button" href="http://127.0.0.1:4175#layout" target="_blank" rel="noreferrer"><span>↔</span><div><b>排画廊</b><small>顺序 · 格幅 · 画幅</small></div></a></div>}
+        <p class="page-lead">
+          {documents.length > 0
+            ? `存录 ${photos.length} 帧光影与手绘、${documents.length} 份文档，以及按年月编排的整座园子日录。`
+            : `存录 ${photos.length} 帧光影与手绘，以及按年月编排的整座园子日录。`}
+        </p>
+        {dev && (
+          <div class="collection-dev-tools">
+            <a class="tool-btn" href="http://127.0.0.1:4175#record" target="_blank" rel="noreferrer">＋ 添一页</a>
+            <a class="tool-btn" href="http://127.0.0.1:4175#layout" target="_blank" rel="noreferrer">排画廊</a>
+          </div>
+        )}
       </div>
-      <div class="collection-bouquet" aria-hidden="true">
-        <BotanicalSprig variant="lan" />
-        <BotanicalSprig variant="ruo" />
-        <BotanicalSprig variant="hui" />
-        <ChuciGlyph variant="lotus" compact={true} class="collection-chuci-lotus" />
-        <i></i><i></i><i></i>
+
+      <div class="collection-view-switch" role="tablist" aria-label="藏册视图切换">
+        <button type="button" class="pill is-active" data-collection-view="gallery" aria-pressed="true">
+          {documents.length > 0 ? '图志与文档' : '光影画廊'}
+        </button>
+        <button type="button" class="pill" data-collection-view="timeline" aria-pressed="false">
+          岁序日录 ({timelineAll.length})
+        </button>
       </div>
     </header>
 
-    <HerbDivider label="光落成页 · photographs" />
-
-    <section class="collection-section" aria-labelledby="photo-gallery-title">
-      <div class="collection-section-head">
-        <div>
-          <p class="eyebrow">Light & Shadows · 影像谱系</p>
-          <h2 id="photo-gallery-title">影像</h2>
+    <!-- View 1: Gallery + Documents -->
+    <div id="collection-gallery-view">
+      <section class="section-block" aria-labelledby="photo-gallery-title">
+        <div class="section-head">
+          <h2 id="photo-gallery-title">光影与手绘</h2>
+          <button type="button" class="btn" id="start-slideshow-btn">全屏连续浏览</button>
         </div>
-        <div class="collection-head-actions">
-          <p>行旅记录与光影存证。湖湘晨昏、江流微澜与草木物候。</p>
-          <button type="button" class="slideshow-start-btn" id="start-slideshow-btn">◇ 开启全景漫游</button>
-        </div>
-      </div>
-      <div class="collection-gallery">
-        {photos.map((item, index) => (
-          <figure id={`media-${item.id}`} class={`collection-photo collection-photo-${item.gallerySize || fallbackGallerySizes[index % fallbackGallerySizes.length]} collection-ratio-${galleryRatioOf(item)} collection-photo-${item.display || 'cover'}`}>
-            <a
-              class="collection-photo-link"
-              href={item.src}
-              data-lightbox
-              data-lightbox-group="collection"
-              data-lightbox-src={item.src}
-              data-lightbox-title={item.title}
-              data-lightbox-desc={item.tags.join(' · ')}
-              data-lightbox-meta={formatLibraryDate(item.date)}
-              data-lightbox-seal="影"
-            >
-              <img src={item.thumb || item.src} alt={item.title} loading={index < 4 ? 'eager' : 'lazy'} />
-              <span class="collection-photo-index">{String(index + 1).padStart(2, '0')}</span>
-              <span class="collection-film-tone">OPTICAL / 湖湘物候</span>
-              <span class="collection-photo-view">全屏检视</span>
-            </a>
-            <figcaption><div><b>{item.title}</b><time>{formatLibraryDate(item.date)}</time></div>{item.tags.length > 0 && <span>{item.tags.join(' · ')}</span>}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </section>
 
-    <HerbDivider label="纸页与附件 · documents" quiet={true} />
-
-    <section class="collection-section document-section" aria-labelledby="document-title">
-      <div class="collection-section-head"><div><p class="eyebrow">Manuscripts & Papers · 文献手稿</p><h2 id="document-title">文档</h2></div><p>讲义折页、研究手稿与系统设计附录汇存。</p></div>
-      {documents.length ? (
-        <div class="document-shelf">
-          {documents.map((item, index) => (
-            <a class="document-card" href={item.src} target="_blank" rel="noreferrer">
-              <span class="document-card-no">D.{String(index + 1).padStart(2, '0')}</span>
-              <div class="document-card-mark"><i></i><b>{item.ext || 'FILE'}</b></div>
-              <div><h3>{item.title}</h3><p>{formatLibraryDate(item.date)}{item.tags.length ? ` · ${item.tags.join(' / ')}` : ''}</p></div>
-              <span class="document-open">查看 ↗</span>
-            </a>
+        <div class="photo-grid">
+          {photos.map((item, index) => (
+            <figure id={`media-${item.id}`} class={`photo-card photo-card-${item.display || 'cover'}`}>
+              <a
+                class="photo-frame"
+                href={item.src}
+                data-lightbox
+                data-lightbox-group="collection"
+                data-lightbox-src={item.src}
+                data-lightbox-title={item.title}
+                data-lightbox-desc={item.tags.join(' · ')}
+                data-lightbox-meta={formatLibraryDate(item.date)}
+                data-lightbox-seal="影"
+              >
+                <img
+                  src={item.thumb || item.src}
+                  alt={item.title}
+                  width={item.width || 900}
+                  height={item.height || 675}
+                  loading={index < 4 ? 'eager' : 'lazy'}
+                />
+              </a>
+              <figcaption>
+                <div>
+                  <b>{item.title}</b>
+                  <time>{formatLibraryDate(item.date)}</time>
+                </div>
+                {item.tags.length > 0 && <span class="photo-tags">{item.tags.join(' · ')}</span>}
+              </figcaption>
+            </figure>
           ))}
         </div>
-      ) : (
-        <div class="document-empty"><BotanicalSprig variant="hui" /><div><strong>册页暂留白</strong><p>待文稿与技术白皮书完成编校后归档入册。</p></div></div>
+      </section>
+
+      {documents.length > 0 && (
+        <section class="section-block" aria-labelledby="document-title">
+          <div class="section-head">
+            <h2 id="document-title">文档与纸页</h2>
+          </div>
+          <ul class="document-list">
+            {documents.map((doc) => (
+              <li>
+                <a class="document-row" href={doc.src} target="_blank" rel="noreferrer">
+                  <span class="doc-ext">{doc.ext || 'FILE'}</span>
+                  <div class="doc-main">
+                    <b>{doc.title}</b>
+                    <small>
+                      {formatLibraryDate(doc.date)}
+                      {doc.tags.length > 0 ? ` · ${doc.tags.join(' / ')}` : ''}
+                    </small>
+                  </div>
+                  <span class="text-link">打开 ↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-    </section>
-    <GardenWayfinder current="collection" />
+    </div>
+
+    <!-- View 2: Chronological Timeline (merged /life/) -->
+    <div id="collection-timeline-view" hidden>
+      <section class="section-block" aria-label="岁序日录">
+        <div class="timeline-filters">
+          <button type="button" class="pill is-active" data-tl-type="all" aria-pressed="true">全部 ({timelineAll.length})</button>
+          <button type="button" class="pill" data-tl-type="文字" aria-pressed="false">
+            文字 ({timelineAll.filter((i) => i.type === '文字').length})
+          </button>
+          <button type="button" class="pill" data-tl-type="影像" aria-pressed="false">
+            影像 ({timelineAll.filter((i) => i.type === '影像').length})
+          </button>
+          <button type="button" class="pill" data-tl-type="文档" aria-pressed="false">
+            文档 ({timelineAll.filter((i) => i.type === '文档').length})
+          </button>
+        </div>
+
+        <div class="timeline-stream">
+          {[...monthGroups.entries()].map(([month, items]) => (
+            <section class="timeline-month" data-month-group>
+              <h2>{month}</h2>
+              <ul>
+                {items.map((item) => (
+                  <li class="timeline-row" data-entry-type={item.type}>
+                    <a
+                      href={item.href}
+                      target={item.type === '文档' ? '_blank' : undefined}
+                      rel={item.type === '文档' ? 'noreferrer' : undefined}
+                      data-tl-photo={item.type === '影像' ? item.id : undefined}
+                    >
+                      <time>{item.dateLabel}</time>
+                      <span class="tl-kind">{item.kind}</span>
+                      <span class="tl-title">{item.title}</span>
+                      {item.tags.length > 0 && <span class="tl-tags">{item.tags.slice(0, 3).join(' · ')}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </section>
+    </div>
   </div>
-
-  <script is:inline>
-    document.getElementById('start-slideshow-btn')?.addEventListener('click', () => {
-      const firstPhoto = document.querySelector('[data-lightbox-group="collection"]');
-      if (firstPhoto) firstPhoto.click();
-    });
-  </script>
-
-  <style>
-    .collection-head-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .slideshow-start-btn {
-      background: transparent;
-      border: 1px solid var(--line-strong);
-      color: var(--moss);
-      font-size: 11px;
-      font-family: var(--sans);
-      padding: 4px 10px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .slideshow-start-btn:hover {
-      background: var(--moss);
-      color: #fff;
-    }
-    .collection-film-tone {
-      position: absolute;
-      left: 10px;
-      bottom: 10px;
-      font-size: 9px;
-      color: var(--mist);
-      background: rgba(248, 245, 237, 0.85);
-      padding: 2px 6px;
-      letter-spacing: 0.05em;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-    .collection-photo-link:hover .collection-film-tone {
-      opacity: 1;
-    }
-    .collection-photo{scroll-margin-top:34px;transition:box-shadow .35s ease,background .35s ease,transform .25s ease}
-    .collection-photo:target{background:rgba(125,146,120,.055);box-shadow:0 0 0 1px rgba(63,86,65,.24),0 18px 44px rgba(53,55,42,.07)}
-    .collection-photo:hover {
-      transform: translateY(-2px);
-    }
-  </style>
 </BaseLayout>
+
+<script is:inline>
+  (() => {
+    const viewButtons = Array.from(document.querySelectorAll('[data-collection-view]'));
+    const galleryView = document.getElementById('collection-gallery-view');
+    const timelineView = document.getElementById('collection-timeline-view');
+    const tlButtons = Array.from(document.querySelectorAll('[data-tl-type]'));
+    const tlRows = Array.from(document.querySelectorAll('.timeline-row[data-entry-type]'));
+    const monthGroups = Array.from(document.querySelectorAll('[data-month-group]'));
+
+    function setView(view, updateUrl = true) {
+      const isTimeline = view === 'timeline';
+      if (galleryView) galleryView.hidden = isTimeline;
+      if (timelineView) timelineView.hidden = !isTimeline;
+      viewButtons.forEach((btn) => {
+        const active = btn.getAttribute('data-collection-view') === (isTimeline ? 'timeline' : 'gallery');
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      if (updateUrl) {
+        const url = new URL(location.href);
+        if (isTimeline) url.searchParams.set('view', 'timeline');
+        else url.searchParams.delete('view');
+        history.replaceState(null, '', url);
+      }
+    }
+
+    const initialView = new URL(location.href).searchParams.get('view') === 'timeline' ? 'timeline' : 'gallery';
+    setView(initialView, false);
+
+    viewButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setView(btn.getAttribute('data-collection-view') || 'gallery', true);
+      });
+    });
+
+    // When clicking a photo item from timeline, switch back to gallery and highlight it
+    document.querySelectorAll('[data-tl-photo]').forEach((link) => {
+      link.addEventListener('click', () => {
+        setView('gallery', true);
+      });
+    });
+
+    tlButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const type = btn.getAttribute('data-tl-type') || 'all';
+        tlButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        tlRows.forEach((row) => {
+          const match = type === 'all' || row.getAttribute('data-entry-type') === type;
+          row.hidden = !match;
+        });
+        monthGroups.forEach((group) => {
+          group.hidden = !group.querySelector('.timeline-row:not([hidden])');
+        });
+      });
+    });
+
+    document.getElementById('start-slideshow-btn')?.addEventListener('click', () => {
+      const first = document.querySelector('[data-lightbox-group="collection"]');
+      if (first instanceof HTMLElement) first.click();
+    });
+  })();
+</script>
+
+<style>
+  .collection-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: var(--space-5);
+  }
+
+  .collection-dev-tools {
+    margin-top: var(--space-3);
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .collection-view-switch {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-4);
+  }
+
+  .photo-card {
+    margin: 0;
+    scroll-margin-top: 5rem;
+  }
+
+  .photo-card:target .photo-frame {
+    border-color: var(--seal);
+    box-shadow: 0 0 0 2px var(--seal-soft);
+  }
+
+  .photo-frame {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--bg-recessed);
+    aspect-ratio: 4 / 3;
+  }
+
+  .photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 320ms var(--ease);
+  }
+
+  .photo-card-contain .photo-frame {
+    padding: 0.65rem;
+    background: var(--bg-elevated);
+  }
+
+  .photo-card-contain .photo-frame img {
+    object-fit: contain;
+  }
+
+  .photo-frame:hover img {
+    transform: scale(1.025);
+  }
+
+  .photo-card figcaption {
+    margin-top: var(--space-2);
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .photo-card figcaption > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .photo-card figcaption b {
+    font-weight: 400;
+    font-size: var(--text-base);
+  }
+
+  .photo-card figcaption time,
+  .photo-tags {
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .document-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .document-row {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    gap: var(--space-4);
+    align-items: center;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .doc-ext {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--accent);
+  }
+
+  .doc-main b {
+    display: block;
+    font-weight: 400;
+    font-size: var(--text-lg);
+  }
+
+  .doc-main small {
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+  }
+
+  .empty-note {
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+  }
+
+  .timeline-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: var(--space-6);
+  }
+
+  .timeline-month {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .timeline-month h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--text-xl);
+    color: var(--accent);
+  }
+
+  .timeline-month ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .timeline-row + .timeline-row {
+    border-top: 1px solid var(--rule);
+  }
+
+  .timeline-row a {
+    display: grid;
+    grid-template-columns: 6.5rem 5.5rem minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: baseline;
+    padding-block: 0.75rem;
+  }
+
+  .timeline-row time,
+  .tl-kind,
+  .tl-tags {
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tl-title {
+    font-size: var(--text-base);
+    transition: color 150ms var(--ease);
+  }
+
+  .timeline-row a:hover .tl-title {
+    color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .photo-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .timeline-month {
+      grid-template-columns: 1fr;
+      gap: var(--space-3);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .photo-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .timeline-row a {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .timeline-row time {
+      grid-column: 1 / -1;
+    }
+
+    .tl-tags {
+      display: none;
+    }
+  }
+</style>

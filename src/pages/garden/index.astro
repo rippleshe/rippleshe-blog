@@ -1,334 +1,628 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import BotanicalSprig from '../../components/BotanicalSprig.astro';
-import HerbDivider from '../../components/HerbDivider.astro';
-import GardenWayfinder from '../../components/GardenWayfinder.astro';
 import { getCollection } from 'astro:content';
-import { gardenUrl, seasonOf, titleOf } from '../../lib/content';
+import {
+  formatDate,
+  gardenCategoryOf,
+  gardenUrl,
+  poemStanzaPreview,
+  titleOf,
+} from '../../lib/content';
 
 const entries = (await getCollection('garden', ({ data }) => data.publish))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
 const years = [...new Set(entries.map((e) => e.data.date.getFullYear()))];
 const tagCounts = new Map<string, number>();
 entries.flatMap((entry) => entry.data.tags).forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1));
 const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
 const pinnedEntry = entries.find((entry) => entry.data.featured);
-const searchIndex = entries.map((entry) => ({
-  href: gardenUrl(entry),
-  title: titleOf(entry),
-  kind: entry.data.kind,
-  tags: entry.data.tags,
-  body: String(entry.body ?? '')
-    .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1')
-    .replace(/[#>*_`~]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim(),
-}));
+
+const counts = {
+  all: entries.length,
+  poetry: entries.filter((e) => gardenCategoryOf(e.data.kind) === 'poetry').length,
+  essay: entries.filter((e) => gardenCategoryOf(e.data.kind) === 'essay').length,
+  letter: entries.filter((e) => gardenCategoryOf(e.data.kind) === 'letter').length,
+};
 ---
-<BaseLayout title="芳洲文字记" description="Rippleshe 的文字札记。收录古典诗词、随笔散文、山水行旅与岁月沉思。">
-  <div class="shell garden-page-v2">
-    <header class="page-intro garden-intro-v2">
-      <div class="garden-title-block">
-        <p class="eyebrow">Writings & Notes · 芳洲文澜</p>
-        <h1>芳洲</h1>
-        <p class="garden-title-aside">FANGZHOU / ESSAYS, POETRY & THOUGHTS</p>
-      </div>
-      <div class="garden-intro-panel">
-        <BotanicalSprig variant="lan" class="garden-intro-sprig" />
-        <p class="page-intro-copy">行旅山水、故里秋声、古典诗律与书斋沉吟。四十五篇章，存录思绪与岁月的刻痕。</p>
-        <div class="garden-intro-meta"><span>诗词</span><span>随笔</span><span>书简</span><span>山水记</span></div>
-      </div>
+<BaseLayout title="芳洲" description="诗、词、随笔、书信与行旅文字。">
+  <div class="shell page-shell garden-page">
+    <header class="page-header">
+      <h1>芳洲</h1>
+      <p class="page-lead">
+        收存 {entries.length} 篇诗、词、随笔、游记与书信，按岁序编年，以《美与浪漫集》为底本长期校订。
+      </p>
     </header>
 
-    <div class="garden-opening-composition">
-      <div class="garden-pocket-note">
-        <small>卷首 / 001 · 存真</small>
-        <p>采芳洲兮兰泽，见诸晴窗与暮雨。</p>
-        <i aria-hidden="true">⌁</i>
-      </div>
-      <div class="garden-field-note">
-        <span class="seal-mark" aria-hidden="true">芳</span>
-        <p><b>文章千古事，得失寸心知。</b><br />记岳麓存青、湘水苍茫与平生所思。</p>
-        <small>ARCHIVE / 002</small>
-      </div>
-      <BotanicalSprig variant="ruo" class="garden-opening-herb" />
-    </div>
-
     {pinnedEntry && (
-      <a class="garden-pinned-leaf" href={gardenUrl(pinnedEntry)}>
-        <small>PINNED LEAF / 留在岸边</small>
-        <b>{titleOf(pinnedEntry)}</b>
-        <span>{pinnedEntry.data.kind} · {pinnedEntry.data.date.toLocaleDateString('zh-CN')} {pinnedEntry.data.tags.length > 0 ? `· ${pinnedEntry.data.tags.slice(0, 3).join(' · ')}` : ''}</span>
-        <i aria-hidden="true">↗</i>
+      <a class="pinned-entry" href={gardenUrl(pinnedEntry)}>
+        <span class="seal-glyph" aria-hidden="true">置</span>
+        <div>
+          <b>{titleOf(pinnedEntry)}</b>
+          <small>
+            {pinnedEntry.data.kind} · {formatDate(pinnedEntry.data.date, pinnedEntry.data.dateDisplay)}
+          </small>
+        </div>
+        <span>启阅 →</span>
       </a>
     )}
 
-    <a class="poetry-corridor-entry" href="/garden/poetry/">
-      <span>POETRY GALLERY / 芳洲侧廊</span>
-      <b>去诗廊</b>
-      <p>把诗和词单独挂成一列。每一首旁边，都长着一幅自己的小景。</p>
-      <i aria-hidden="true">↗</i>
-    </a>
-
-    <section class="garden-find" aria-label="在芳洲中寻找">
-      <div class="garden-find-copy">
-        <p class="eyebrow">Find & Wander · 篇目检索</p>
-        <h2>拾句与溯源</h2>
-        <p>支持标题、正文与意象词汇检索；亦可随机启阅其中一篇。</p>
-      </div>
-      <div class="garden-find-controls">
-        <label class="garden-search">
-          <span>检索</span>
-          <input type="search" data-garden-search placeholder="输入标题、标签或正文字句…" autocomplete="off" />
-          <small>/</small>
-        </label>
-        <button class="garden-wander" type="button" data-garden-wander>
-          <span aria-hidden="true">↝</span>
-          <b>随风启阅</b>
-          <small>随机漫游</small>
+    <section class="garden-controls" aria-label="篇目筛选与检索">
+      <div class="view-tabs" role="tablist" aria-label="文类切换">
+        <button type="button" class="pill is-active" data-view-tab="all" aria-pressed="true">
+          全部 ({counts.all})
+        </button>
+        <button type="button" class="pill" data-view-tab="poetry" aria-pressed="false">
+          诗与词 ({counts.poetry})
+        </button>
+        <button type="button" class="pill" data-view-tab="essay" aria-pressed="false">
+          散文随笔 ({counts.essay})
+        </button>
+        <button type="button" class="pill" data-view-tab="letter" aria-pressed="false">
+          书信小说 ({counts.letter})
         </button>
       </div>
+
+      <div class="garden-search-row">
+        <label class="search-field">
+          <span class="sr-only">搜索标题、标签或正文字句</span>
+          <input
+            type="search"
+            id="garden-search-input"
+            placeholder="检索标题、标签或正文字句…（按 / 聚焦）"
+            autocomplete="off"
+          />
+        </label>
+        <button type="button" class="btn" id="garden-wander-btn">随手翻一篇</button>
+      </div>
     </section>
 
-    <HerbDivider label="岁时编年 · chronological archive" />
-
-    <div class="archive-filter-status" data-garden-filter-status hidden><span>按 <b data-filter-name></b> 检索到 <i data-filter-count>0</i> 篇</span><button type="button" data-garden-reset>清除筛选</button></div>
-
-    <section class="archive-v2" aria-label="花园内容">
-      {years.map((year, yearIndex) => (
-        <div class="archive-year archive-year-v2" data-archive-year>
-          <aside class="archive-year-aside">
-            <span class="archive-year-index">{String(yearIndex + 1).padStart(2, '0')}</span>
-            <div class="year-label">{year}</div>
-            <p class="specimen-no">{[...new Set(entries.filter((e) => e.data.date.getFullYear() === year).map((e) => seasonOf(e.data.date)))].join(' · ')}</p>
-            <div class="season-glyph" aria-hidden="true"><i></i><i></i><i></i></div>
-          </aside>
-          <div class="archive-list archive-list-v2">
-            {entries.filter((entry) => entry.data.date.getFullYear() === year).map((entry, index) => (
-              <a class="archive-entry archive-entry-v2" href={gardenUrl(entry)} data-href={gardenUrl(entry)} data-tags={JSON.stringify(entry.data.tags)}>
-                <span class="archive-floret" aria-hidden="true">{index % 2 === 0 ? '◇' : '·'}</span>
-                <time datetime={entry.data.date.toISOString()}>{String(entry.data.date.getMonth() + 1).padStart(2, '0')}.{String(entry.data.date.getDate()).padStart(2, '0')}</time>
-                <span class="archive-title-block"><h2>{titleOf(entry)}</h2><small data-search-hit hidden></small></span>
-                <span class="archive-kind">{entry.data.kind}</span>
-                <span class="archive-arrow" aria-hidden="true">↗</span>
-              </a>
+    <div class="tag-strip" aria-label="按意象标签筛选">
+      <button type="button" class="pill is-active" data-garden-tag="" aria-pressed="true">全部标签</button>
+      {tags.slice(0, 14).map(([tag, count]) => (
+        <button type="button" class="pill" data-garden-tag={tag} aria-pressed="false" title={`${count} 篇`}>
+          #{tag}
+        </button>
+      ))}
+      {tags.length > 14 && (
+        <details class="more-tags-details">
+          <summary class="pill">更多标签 ({tags.length - 14})</summary>
+          <div class="more-tags-pool">
+            {tags.slice(14).map(([tag, count]) => (
+              <button type="button" class="pill" data-garden-tag={tag} aria-pressed="false" title={`${count} 篇`}>
+                #{tag}
+              </button>
             ))}
           </div>
-        </div>
-      ))}
-      <div class="archive-empty-state" data-archive-empty hidden>
-        <span class="seal-mark" aria-hidden="true">空</span>
-        <div>
-          <h3>未寻得对应字句</h3>
-          <p>当前检索词或标签下暂无匹配篇目，可尝试更换关键词或清除筛选。</p>
-        </div>
-        <button type="button" class="rule-link" data-garden-reset>重置检索条件</button>
+        </details>
+      )}
+    </div>
+
+    <div class="filter-status" id="garden-filter-status" hidden>
+      <span>当前筛选：<b id="filter-status-label"></b> · 共 <i id="filter-status-count">0</i> 篇</span>
+      <button type="button" class="text-link" id="garden-reset-btn">清除筛选</button>
+    </div>
+
+    <section class="archive-years" id="garden-archive" aria-label="编年篇目列表">
+      {years.map((year) => {
+        const yearEntries = entries.filter((e) => e.data.date.getFullYear() === year);
+        return (
+          <div class="year-group" data-year-group>
+            <h2 class="year-heading">{year}</h2>
+            <ul class="year-entries">
+              {yearEntries.map((entry) => {
+                const cat = gardenCategoryOf(entry.data.kind);
+                const verseLine = cat === 'poetry' ? poemStanzaPreview(entry, 2) : '';
+                return (
+                  <li
+                    class="entry-item"
+                    data-href={gardenUrl(entry)}
+                    data-category={cat}
+                    data-tags={JSON.stringify(entry.data.tags)}
+                  >
+                    <a href={gardenUrl(entry)} class="entry-link">
+                      <time datetime={entry.data.date.toISOString()}>
+                        {formatDate(entry.data.date, entry.data.dateDisplay)}
+                      </time>
+                      <div class="entry-main">
+                        <span class="entry-title">{titleOf(entry)}</span>
+                        {verseLine && <p class="entry-verse-preview">{verseLine}</p>}
+                        <p class="entry-hit-snippet" data-search-hit hidden></p>
+                      </div>
+                      <span class="entry-kind">{entry.data.kind}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+
+      <div class="archive-empty" id="garden-empty" hidden>
+        <p>没有找到匹配的篇目。</p>
+        <button type="button" class="btn" id="garden-empty-reset">显示全部文章</button>
       </div>
     </section>
-
-    <section class="home-section tag-section-v2" aria-labelledby="tags-title">
-      <BotanicalSprig variant="hui" class="tag-section-herb" />
-      <div class="tag-section-head">
-        <p class="eyebrow">Index by topic · 标签小径</p>
-        <h2 class="section-heading" id="tags-title">意象与分类索引</h2>
-        <p>按文类、风物与题旨分类聚合，串联不同时序的行记与心绪。</p>
-      </div>
-      <div class="tag-herbarium">
-        <button class="tag-specimen tag-specimen-all is-active" type="button" data-garden-tag="" aria-pressed="true"><small>00</small><b>全部</b><i aria-hidden="true"></i></button>
-        {tags.map(([tag, count], index) => (
-          <button class="tag-specimen" type="button" data-garden-tag={tag} data-extra-tag={index >= 18 ? '' : undefined} hidden={index >= 18} aria-pressed="false" title={`${count} 篇`}>
-            <small>{String(index + 1).padStart(2, '0')}</small>
-            <b>#{tag}</b>
-            <i aria-hidden="true"></i>
-          </button>
-        ))}
-        {tags.length > 18 && <button class="tag-specimen tag-specimen-more" type="button" data-tag-toggle aria-expanded="false"><small>＋</small><b>更多香径 · {tags.length - 18}</b><i aria-hidden="true"></i></button>}
-      </div>
-    </section>
-
-    <HerbDivider label="沿水而行 · end of index" quiet={true} />
-    <GardenWayfinder current="garden" />
   </div>
 </BaseLayout>
 
-<script is:inline define:vars={{ searchIndex }}>
+<script is:inline>
   (() => {
-    const archive = document.querySelector('.archive-v2');
-    const rows = [...document.querySelectorAll('.archive-entry-v2[data-href]')];
-    const years = [...document.querySelectorAll('[data-archive-year]')];
-    const buttons = [...document.querySelectorAll('[data-garden-tag]')];
-    const extras = [...document.querySelectorAll('[data-extra-tag]')];
-    const toggle = document.querySelector('[data-tag-toggle]');
-    const status = document.querySelector('[data-garden-filter-status]');
-    const search = document.querySelector('[data-garden-search]');
-    const wander = document.querySelector('[data-garden-wander]');
-    const byHref = new Map(searchIndex.map((item) => [item.href, item]));
-    if (!archive || rows.length === 0 || buttons.length === 0) return;
+    const items = Array.from(document.querySelectorAll('.entry-item[data-href]'));
+    const yearGroups = Array.from(document.querySelectorAll('[data-year-group]'));
+    const viewButtons = Array.from(document.querySelectorAll('[data-view-tab]'));
+    const tagButtons = Array.from(document.querySelectorAll('[data-garden-tag]'));
+    const searchInput = document.getElementById('garden-search-input');
+    const statusBox = document.getElementById('garden-filter-status');
+    const statusLabel = document.getElementById('filter-status-label');
+    const statusCount = document.getElementById('filter-status-count');
+    const emptyBox = document.getElementById('garden-empty');
+    const wanderBtn = document.getElementById('garden-wander-btn');
+    const resetBtns = [
+      document.getElementById('garden-reset-btn'),
+      document.getElementById('garden-empty-reset'),
+    ].filter(Boolean);
 
-    const normalize = (value) => String(value || '').normalize('NFKC').toLocaleLowerCase('zh-CN').trim();
     const params = new URL(location.href).searchParams;
+    let activeView = params.get('view') || 'all';
+    if (!['all', 'poetry', 'essay', 'letter'].includes(activeView)) activeView = 'all';
     let activeTag = params.get('tag') || '';
     let activeQuery = params.get('q') || '';
+    let searchIndexMap = null;
+    let indexLoading = null;
 
-    function showExtraTags(expanded) {
-      extras.forEach((button) => { button.hidden = !expanded; });
-      if (toggle) {
-        toggle.setAttribute('aria-expanded', String(expanded));
-        const label = toggle.querySelector('b');
-        if (label) label.textContent = expanded ? '收起香径' : `更多香径 · ${extras.length}`;
+    const normalize = (v) => String(v || '').normalize('NFKC').toLocaleLowerCase('zh-CN').trim();
+
+    async function ensureIndex() {
+      if (searchIndexMap) return searchIndexMap;
+      if (!indexLoading) {
+        indexLoading = fetch('/garden-index.json')
+          .then((r) => (r.ok ? r.json() : []))
+          .then((arr) => {
+            searchIndexMap = new Map(arr.map((entry) => [entry.href, entry]));
+            return searchIndexMap;
+          })
+          .catch(() => {
+            searchIndexMap = new Map();
+            return searchIndexMap;
+          });
       }
+      return indexLoading;
     }
 
-    function termsOf(query) {
-      return normalize(query).split(/\s+/).filter(Boolean);
-    }
-
-    function searchMatch(item, query) {
-      const terms = termsOf(query);
-      if (!terms.length) return true;
-      const haystack = normalize([item?.title, item?.kind, ...(item?.tags || []), item?.body].join(' '));
-      return terms.every((term) => haystack.includes(term));
-    }
-
-    function snippetOf(item, query) {
-      const body = String(item?.body || '');
-      const term = termsOf(query)[0];
-      if (!body || !term) return '';
+    function snippetFor(body, terms) {
+      if (!body || !terms.length) return '';
       const lower = normalize(body);
-      const at = lower.indexOf(term);
+      const first = terms[0];
+      const at = lower.indexOf(first);
       if (at < 0) return '';
-      const start = Math.max(0, at - 34);
-      const end = Math.min(body.length, at + term.length + 54);
-      return (start > 0 ? '…' : '') + body.slice(start, end).trim() + (end < body.length ? '…' : '');
+      const start = Math.max(0, at - 26);
+      const end = Math.min(body.length, at + first.length + 46);
+      return `${start > 0 ? '…' : ''}${body.slice(start, end).trim()}${end < body.length ? '…' : ''}`;
     }
 
-    const emptyState = document.querySelector('[data-archive-empty]');
-
-    function highlightSnippet(container, text, query) {
-      if (!container || !text) return;
-      const terms = termsOf(query);
-      if (!terms.length) {
-        container.textContent = text;
-        return;
-      }
-      container.innerHTML = '';
-      const regex = new RegExp(`(${terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-      const parts = text.split(regex);
-      parts.forEach(part => {
-        if (terms.some(t => t.toLowerCase() === part.toLowerCase())) {
+    function renderHighlighted(container, text, terms) {
+      container.textContent = '';
+      if (!text || !terms.length) return;
+      const escaped = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+      const regex = new RegExp(`(${escaped})`, 'gi');
+      for (const part of text.split(regex)) {
+        if (!part) continue;
+        if (terms.some((t) => t.toLowerCase() === part.toLowerCase())) {
           const mark = document.createElement('mark');
-          mark.className = 'garden-mark';
           mark.textContent = part;
-          container.appendChild(mark);
-        } else if (part) {
-          container.appendChild(document.createTextNode(part));
+          container.append(mark);
+        } else {
+          container.append(document.createTextNode(part));
         }
-      });
+      }
     }
 
-    function apply(move = false, updateUrl = true) {
+    async function applyFilters(updateUrl = true) {
+      const terms = normalize(activeQuery).split(/\s+/).filter(Boolean);
+      if (terms.length > 0 && !searchIndexMap) {
+        await ensureIndex();
+      }
+
+      document.body.dataset.gardenView = activeView;
+
       let count = 0;
-      rows.forEach((row) => {
+      for (const item of items) {
+        const href = item.getAttribute('data-href') || '';
+        const cat = item.getAttribute('data-category') || '';
         let rowTags = [];
-        try { rowTags = JSON.parse(row.dataset.tags || '[]'); } catch {}
-        const item = byHref.get(row.dataset.href || '');
-        const show = (!activeTag || rowTags.includes(activeTag)) && searchMatch(item, activeQuery);
-        row.hidden = !show;
-        const hit = row.querySelector('[data-search-hit]');
-        if (hit) {
-          const snippet = show && activeQuery ? snippetOf(item, activeQuery) : '';
-          hit.hidden = !snippet;
-          if (snippet) highlightSnippet(hit, snippet, activeQuery);
+        try { rowTags = JSON.parse(item.getAttribute('data-tags') || '[]'); } catch {}
+
+        const matchView = activeView === 'all' || cat === activeView;
+        const matchTag = !activeTag || rowTags.includes(activeTag);
+        let matchSearch = true;
+        let snippet = '';
+
+        if (terms.length > 0) {
+          const indexed = searchIndexMap?.get(href);
+          const fallbackText = item.textContent || '';
+          const haystack = normalize(
+            indexed
+              ? [indexed.title, indexed.kind, ...(indexed.tags || []), indexed.body].join(' ')
+              : fallbackText,
+          );
+          matchSearch = terms.every((t) => haystack.includes(t));
+          if (matchSearch && indexed?.body) {
+            snippet = snippetFor(indexed.body, terms);
+          }
+        }
+
+        const show = matchView && matchTag && matchSearch;
+        item.hidden = !show;
+        const hitEl = item.querySelector('[data-search-hit]');
+        if (hitEl) {
+          hitEl.hidden = !snippet;
+          if (snippet) renderHighlighted(hitEl, snippet, terms);
         }
         if (show) count += 1;
-      });
-      years.forEach((year) => { year.hidden = !year.querySelector('.archive-entry-v2:not([hidden])'); });
-      if (emptyState) emptyState.hidden = count > 0;
-      buttons.forEach((button) => {
-        const active = (button.dataset.gardenTag || '') === activeTag;
-        button.classList.toggle('is-active', active);
-        button.setAttribute('aria-pressed', String(active));
-      });
-      if (status) {
-        const filters = [activeTag ? '#' + activeTag : '', activeQuery ? '“' + activeQuery + '”' : ''].filter(Boolean);
-        status.hidden = filters.length === 0;
-        status.querySelector('[data-filter-name]').textContent = filters.join(' · ');
-        status.querySelector('[data-filter-count]').textContent = String(count);
       }
-      if (wander) wander.disabled = count === 0;
+
+      for (const group of yearGroups) {
+        group.hidden = !group.querySelector('.entry-item:not([hidden])');
+      }
+
+      if (emptyBox) emptyBox.hidden = count > 0;
+      if (wanderBtn) wanderBtn.disabled = count === 0;
+
+      viewButtons.forEach((btn) => {
+        const active = btn.getAttribute('data-view-tab') === activeView;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
+      tagButtons.forEach((btn) => {
+        const active = (btn.getAttribute('data-garden-tag') || '') === activeTag;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
+      if (statusBox && statusLabel && statusCount) {
+        const labels = [
+          activeView !== 'all' ? (activeView === 'poetry' ? '诗与词' : activeView === 'essay' ? '散文随笔' : '书信小说') : '',
+          activeTag ? `#${activeTag}` : '',
+          activeQuery ? `“${activeQuery}”` : '',
+        ].filter(Boolean);
+        statusBox.hidden = labels.length === 0;
+        statusLabel.textContent = labels.join(' · ');
+        statusCount.textContent = String(count);
+      }
+
       if (updateUrl) {
         const url = new URL(location.href);
+        if (activeView !== 'all') url.searchParams.set('view', activeView); else url.searchParams.delete('view');
         if (activeTag) url.searchParams.set('tag', activeTag); else url.searchParams.delete('tag');
         if (activeQuery) url.searchParams.set('q', activeQuery); else url.searchParams.delete('q');
         history.replaceState(null, '', url);
       }
-      if (move) archive.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // 快捷键支持：按 / 聚焦，按 Escape 清空
-    window.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement !== search) {
-        e.preventDefault();
-        search?.focus();
-        search?.select();
-      } else if (e.key === 'Escape' && document.activeElement === search) {
-        search.value = '';
+    viewButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeView = btn.getAttribute('data-view-tab') || 'all';
+        void applyFilters(true);
+      });
+    });
+
+    tagButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTag = btn.getAttribute('data-garden-tag') || '';
+        void applyFilters(true);
+      });
+    });
+
+    if (searchInput instanceof HTMLInputElement) {
+      searchInput.value = activeQuery;
+      searchInput.addEventListener('focus', () => { void ensureIndex(); }, { once: true });
+      searchInput.addEventListener('input', () => {
+        activeQuery = searchInput.value.trim();
+        void applyFilters(true);
+      });
+    }
+
+    resetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeView = 'all';
+        activeTag = '';
         activeQuery = '';
-        apply(false);
-        search.blur();
-      }
+        if (searchInput instanceof HTMLInputElement) searchInput.value = '';
+        void applyFilters(true);
+      });
     });
 
-    const initialButton = buttons.find((button) => (button.dataset.gardenTag || '') === activeTag);
-    showExtraTags(Boolean(initialButton?.hasAttribute('data-extra-tag')));
-    if (search) search.value = activeQuery;
-    apply(false, false);
-
-    buttons.forEach((button) => button.addEventListener('click', () => {
-      activeTag = button.dataset.gardenTag || '';
-      apply(true);
-    }));
-    search?.addEventListener('input', () => {
-      activeQuery = search.value.trim();
-      apply(false);
-    });
-    toggle?.addEventListener('click', () => showExtraTags(toggle.getAttribute('aria-expanded') !== 'true'));
-    document.querySelector('[data-garden-reset]')?.addEventListener('click', () => {
-      activeTag = '';
-      activeQuery = '';
-      if (search) search.value = '';
-      apply(false);
-    });
-    wander?.addEventListener('click', () => {
-      const visible = rows.filter((row) => !row.hidden);
+    wanderBtn?.addEventListener('click', () => {
+      const visible = items.filter((item) => !item.hidden);
       if (!visible.length) return;
-      const last = sessionStorage.getItem('garden-wander-last') || '';
-      const choices = visible.filter((row) => row.dataset.href !== last);
-      const pool = choices.length ? choices : visible;
-      const row = pool[Math.floor(Math.random() * pool.length)];
-      const href = row?.dataset.href;
-      if (!href) return;
-      sessionStorage.setItem('garden-wander-last', href);
-      location.href = href;
+      const picked = visible[Math.floor(Math.random() * visible.length)];
+      const href = picked.getAttribute('data-href');
+      if (href) location.href = href;
     });
-    addEventListener('keydown', (event) => {
-      const target = event.target;
-      const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target?.isContentEditable;
-      if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        event.preventDefault();
-        search?.focus();
+
+    window.addEventListener('keydown', (e) => {
+      const target = e.target;
+      const typing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable);
+
+      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        if (searchInput instanceof HTMLInputElement) {
+          searchInput.focus();
+          searchInput.select();
+        }
+      } else if (e.key === 'Escape' && document.activeElement === searchInput && searchInput instanceof HTMLInputElement) {
+        searchInput.value = '';
+        activeQuery = '';
+        void applyFilters(true);
+        searchInput.blur();
       }
     });
+
+    void applyFilters(false);
   })();
 </script>
 
 <style>
-.garden-pinned-leaf{margin:0 0 22px;padding:17px 20px;display:grid;grid-template-columns:160px 1fr auto;gap:8px 22px;align-items:center;border:1px solid var(--line);background:rgba(248,245,237,.42);transition:background .2s ease,border-color .2s ease}.garden-pinned-leaf:hover{background:rgba(125,146,120,.06);border-color:var(--line-strong)}.garden-pinned-leaf>small{grid-row:1/3;color:var(--sage);font-size:7px;letter-spacing:.13em}.garden-pinned-leaf>b{font:400 20px var(--serif);color:var(--ink)}.garden-pinned-leaf>span{color:var(--mist);font-size:8px}.garden-pinned-leaf>i{grid-column:3;grid-row:1/3;color:var(--seal);font:18px var(--serif);font-style:normal}@media(max-width:650px){.garden-pinned-leaf{grid-template-columns:1fr 24px}.garden-pinned-leaf>small,.garden-pinned-leaf>b,.garden-pinned-leaf>span{grid-column:1}.garden-pinned-leaf>i{grid-column:2;grid-row:1/4}}
-.poetry-corridor-entry{margin:10px 0 74px;min-height:150px;padding:22px 26px;display:grid;grid-template-columns:170px 1fr 42px;gap:12px 28px;align-items:center;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(125,146,120,.045),transparent 58%);transition:background .22s ease}.poetry-corridor-entry:hover{background:linear-gradient(90deg,rgba(125,146,120,.085),rgba(125,146,120,.015) 68%)}.poetry-corridor-entry>span{color:var(--sage);font-size:7px;letter-spacing:.13em}.poetry-corridor-entry>b{font:400 28px var(--serif);color:var(--moss)}.poetry-corridor-entry>p{grid-column:2;max-width:36rem;margin:0;color:var(--ink-soft);font:13px/1.75 var(--serif)}.poetry-corridor-entry>i{grid-column:3;grid-row:1/3;justify-self:end;color:var(--seal);font:20px var(--serif);font-style:normal}
-.garden-find{margin:0 0 66px;padding:24px 0;display:grid;grid-template-columns:minmax(210px,.62fr) minmax(0,1.38fr);gap:48px;align-items:end;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.garden-find-copy h2{margin:5px 0 8px;font:400 27px/1.3 var(--serif);letter-spacing:-.025em}.garden-find-copy>p:last-child{max-width:27rem;margin:0;color:var(--mist);font:11px/1.75 var(--serif)}
-.garden-find-controls{display:grid;grid-template-columns:minmax(0,1fr) 142px;gap:10px;align-items:stretch}.garden-search{min-height:76px;display:grid;grid-template-columns:50px 1fr 22px;gap:10px;align-items:center;padding:0 14px;border:1px solid var(--line-strong);background:rgba(248,245,237,.25)}.garden-search>span{color:var(--seal);font:11px var(--serif)}.garden-search input{min-width:0;width:100%;border:0;border-bottom:1px solid var(--line);padding:10px 2px;background:transparent;color:var(--ink);font:14px var(--serif);outline:none}.garden-search input:focus{border-bottom-color:var(--moss)}.garden-search>small{width:18px;height:18px;display:grid;place-items:center;border:1px solid var(--line);color:var(--mist);font:9px var(--sans)}
-.garden-wander{min-height:76px;display:grid;grid-template-columns:26px 1fr;grid-template-rows:1fr 1fr;align-items:end;gap:0 7px;padding:12px 13px;border:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;cursor:pointer}.garden-wander>span{grid-row:1/3;align-self:center;color:var(--seal);font:22px var(--serif)}.garden-wander>b{font:400 14px var(--serif)}.garden-wander>small{align-self:start;color:var(--mist);font-size:8px;letter-spacing:.06em}.garden-wander:hover{border-color:var(--line-strong);background:rgba(125,146,120,.04)}.garden-wander:disabled{opacity:.38;cursor:not-allowed}
-.archive-title-block{min-width:0}.archive-title-block h2{overflow-wrap:anywhere}.archive-title-block small{display:block;margin-top:6px;max-width:54rem;color:var(--mist);font:9px/1.55 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:760px){.garden-find{grid-template-columns:1fr;gap:18px}.garden-find-controls{grid-template-columns:1fr}.garden-wander{min-height:64px}.archive-title-block small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
-@media(max-width:650px){.poetry-corridor-entry{grid-template-columns:1fr 30px}.poetry-corridor-entry>span,.poetry-corridor-entry>b,.poetry-corridor-entry>p{grid-column:1}.poetry-corridor-entry>i{grid-column:2;grid-row:1/4}}
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .pinned-entry {
+    margin-top: var(--space-5);
+    padding: 0.95rem 1.15rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    transition: border-color 150ms var(--ease);
+  }
+
+  .pinned-entry:hover {
+    border-color: var(--accent);
+  }
+
+  .pinned-entry b {
+    display: block;
+    font-weight: 400;
+    font-size: var(--text-lg);
+  }
+
+  .pinned-entry small {
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+  }
+
+  .pinned-entry > span:last-child {
+    color: var(--accent);
+    font-size: var(--text-sm);
+  }
+
+  .garden-controls {
+    margin-top: var(--space-6);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .view-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .garden-search-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    flex: 1 1 20rem;
+    justify-content: flex-end;
+  }
+
+  .search-field {
+    flex: 1 1 14rem;
+    max-width: 24rem;
+  }
+
+  .search-field input {
+    width: 100%;
+    min-height: 2.35rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+  }
+
+  .tag-strip {
+    margin-top: var(--space-4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .more-tags-details {
+    display: contents;
+  }
+
+  .more-tags-details summary {
+    list-style: none;
+  }
+
+  .more-tags-details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .more-tags-pool {
+    display: contents;
+  }
+
+  .filter-status {
+    margin-top: var(--space-4);
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--bg-wash);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    color: var(--ink-soft);
+  }
+
+  .filter-status i {
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .archive-years {
+    margin-top: var(--space-6);
+  }
+
+  .year-group {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-block: var(--space-6);
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .year-heading {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--text-2xl);
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .year-entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .entry-item + .entry-item {
+    border-top: 1px solid var(--rule);
+  }
+
+  .entry-link {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+    gap: var(--space-4);
+    align-items: baseline;
+    padding-block: 0.9rem;
+  }
+
+  .entry-link time {
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .entry-main {
+    min-width: 0;
+  }
+
+  .entry-title {
+    display: block;
+    font-size: var(--text-lg);
+    line-height: 1.4;
+    transition: color 150ms var(--ease);
+  }
+
+  .entry-link:hover .entry-title {
+    color: var(--accent);
+  }
+
+  .entry-verse-preview {
+    display: none;
+    margin: 0.3rem 0 0;
+    color: var(--ink-soft);
+    font-family: var(--font-kai);
+    font-size: var(--text-sm);
+  }
+
+  :global(body[data-garden-view='poetry']) .entry-verse-preview {
+    display: block;
+  }
+
+  .entry-hit-snippet {
+    margin: 0.35rem 0 0;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+
+  .entry-hit-snippet :global(mark) {
+    background: var(--seal-soft);
+    color: var(--ink);
+    padding-inline: 0.15rem;
+    border-radius: 2px;
+  }
+
+  .entry-kind {
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    flex-shrink: 0;
+  }
+
+  .archive-empty {
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+    border: 1px dashed var(--rule-strong);
+    border-radius: var(--radius);
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 760px) {
+    .year-group {
+      grid-template-columns: 1fr;
+      gap: var(--space-3);
+    }
+
+    .garden-search-row {
+      justify-content: stretch;
+    }
+
+    .search-field {
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .entry-link {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .entry-link time {
+      grid-column: 1 / -1;
+    }
+  }
 </style>

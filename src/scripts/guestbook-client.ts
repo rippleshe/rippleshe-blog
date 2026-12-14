@@ -245,7 +245,10 @@ function setAuthMode(mode:'register'|'login') {
 }
 function openAuth(mode:'register'|'login') {
   setAuthMode(mode);
-  if (!authDialog.open) authDialog.showModal();
+  if (!authDialog.open) {
+    document.body.classList.add('dialog-open');
+    authDialog.showModal();
+  }
   setTimeout(() => authDialog.querySelector<HTMLInputElement>('input:not([hidden]):not([disabled])')?.focus(), 40);
 }
 function renderSession() {
@@ -291,17 +294,11 @@ function createMessageCard(message:GuestMessage, index:number) {
 function renderMessages(messages:GuestMessage[]) {
   wall.replaceChildren();
   if (!messages.length) {
-    const empty = document.createElement('div');
-    empty.className = 'guestbook-wall-empty guestbook-wall-awaiting';
-    const lines = [['01','风还没有写字。'],['02','第一张笺仍是空白。'],['03','等一个名字落在这里。']];
-    lines.forEach(([no,text], index) => {
-      const slip = document.createElement('div'); slip.className = `guestbook-awaiting-slip guestbook-awaiting-slip-${index + 1}`;
-      const mark = document.createElement('small'); mark.textContent = `BLANK / ${no}`;
-      const p = document.createElement('p'); p.textContent = text;
-      const rule = document.createElement('i'); slip.append(mark,p,rule); empty.append(slip);
-    });
-    const caption = document.createElement('span'); caption.className = 'guestbook-awaiting-caption'; caption.textContent = '留白也算水边的一部分。';
-    empty.append(caption); wall.append(empty); return;
+    const empty = document.createElement('p');
+    empty.className = 'guestbook-wall-empty';
+    empty.textContent = '第一张笺还是空的。注册或登录后，可以在上面留下第一句话。';
+    wall.append(empty);
+    return;
   }
   messages.forEach((message,index) => wall.append(createMessageCard(message,index)));
 }
@@ -358,11 +355,11 @@ async function refreshConfig() {
 function renderClosedState() {
   registerOpen.disabled = true;
   loginOpen.disabled = true;
-  signedOut.innerHTML = '<p>来客登记还没有对外开放。这里先保留成一册可以看的水边留言墙，等邮箱验证和正式后端接好以后再开门。</p><small>PUBLIC GUESTBOOK / READ-ONLY UNTIL BACKEND IS READY</small>';
+  signedOut.innerHTML = '<p>来客登记暂未对外开放。待邮件验证与正式后端配置就绪后再开门迎客。</p><small>GUESTBOOK · READ-ONLY UNTIL BACKEND IS READY</small>';
   sessionMark.textContent = 'GUESTBOOK / CLOSED';
   visitorCount.textContent = '—';
   messageCount.textContent = '—';
-  wall.innerHTML = '<div class="guestbook-wall-empty guestbook-wall-awaiting"><div class="guestbook-awaiting-slip guestbook-awaiting-slip-1"><small>GATE / CLOSED</small><p>水边的门还没有正式打开。</p><i></i></div><span class="guestbook-awaiting-caption">等后端和邮箱验证都准备好，再让来客落笔。</span></div>';
+  wall.innerHTML = '<p class="guestbook-wall-empty">水边的门还没有正式打开，待后端与邮件验证配置就绪后开放落墨。</p>';
 }
 
 registerOpen.addEventListener('click', () => { if (!registerOpen.disabled) openAuth('register'); });
@@ -371,6 +368,7 @@ tabRegister.addEventListener('click', () => setAuthMode('register'));
 tabLogin.addEventListener('click', () => setAuthMode('login'));
 authClose.addEventListener('click', () => authDialog.close());
 authDialog.addEventListener('click', (event) => { if (event.target === authDialog) authDialog.close(); });
+authDialog.addEventListener('close', () => document.body.classList.remove('dialog-open'));
 
 registerForm.addEventListener('submit', async (event) => {
   event.preventDefault();

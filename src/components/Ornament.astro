@@ -1,0 +1,127 @@
+---
+interface Props {
+  variant?: 'title-ripple' | 'lotus-crest' | 'cover-flower';
+  class?: string;
+}
+const { variant = 'title-ripple', class: className = '' } = Astro.props;
+---
+
+{variant === 'title-ripple' && (
+  <svg
+    class:list={['ornament-mark', 'ornament-title-ripple', className]}
+    viewBox="0 0 80 18"
+    fill="none"
+    aria-hidden="true"
+  >
+    <path d="M6 7c14 3.2 54 3.2 68 0" stroke="var(--accent)" stroke-width="1" stroke-linecap="round" opacity="0.55" />
+    <path d="M18 12.5c12 2.4 32 2.4 44 0" stroke="var(--accent)" stroke-width="0.9" stroke-linecap="round" opacity="0.38" />
+    <circle cx="40" cy="4.2" r="1.7" fill="var(--gold)" opacity="0.9" />
+  </svg>
+)}
+
+{variant === 'lotus-crest' && (
+  <svg
+    class:list={['ornament-mark', 'ornament-lotus-crest', className]}
+    viewBox="0 0 64 38"
+    fill="none"
+    aria-hidden="true"
+  >
+    <path
+      d="M32 30c-5-8-4.5-17 0-24 4.5 7 5 16 0 24Z"
+      stroke="var(--accent)"
+      stroke-width="1"
+      fill="var(--accent)"
+      fill-opacity="0.06"
+    />
+    <path
+      d="M32 30c-9-5.5-13-13-11-21 6.5 4.5 10.5 11.5 11 21ZM32 30c9-5.5 13-13 11-21-6.5 4.5-10.5 11.5-11 21Z"
+      stroke="var(--accent)"
+      stroke-width="0.9"
+      fill="var(--accent)"
+      fill-opacity="0.04"
+    />
+    <path
+      d="M32 30c-11.5-1.2-19-5.8-22-12.5 8-.2 15.5 4.2 22 12.5ZM32 30c11.5-1.2 19-5.8 22-12.5-8-.2-15.5 4.2-22 12.5Z"
+      stroke="var(--accent)"
+      stroke-width="0.9"
+      fill="var(--gold)"
+      fill-opacity="0.1"
+    />
+    <path d="M22 33.5c6 2.5 14 2.5 20 0" stroke="var(--gold)" stroke-width="1" stroke-linecap="round" opacity="0.8" />
+  </svg>
+)}
+
+{variant === 'cover-flower' && (
+  <svg
+    class:list={['ornament-mark', 'ornament-cover-flower', className]}
+    viewBox="0 0 260 200"
+    fill="none"
+    aria-hidden="true"
+  >
+    <!-- Concentric water ripples -->
+    <ellipse cx="122" cy="164" rx="108" ry="15" stroke="var(--gold)" stroke-width="0.9" opacity="0.45" />
+    <ellipse cx="122" cy="164" rx="82" ry="10.5" stroke="var(--gold)" stroke-width="0.85" opacity="0.55" />
+    <ellipse cx="122" cy="164" rx="52" ry="6.5" stroke="var(--accent)" stroke-width="0.85" opacity="0.45" />
+
+    <!-- Main lotus stem & leaves -->
+    <path d="M138 162c-3-34 2-62 0-92" stroke="var(--accent)" stroke-width="1.35" stroke-linecap="round" opacity="0.82" />
+    <path
+      d="M136 144c-19-12-30-28-32-46 17 5 29 21 32 46Z"
+      stroke="var(--accent)"
+      stroke-width="1"
+      fill="var(--accent)"
+      fill-opacity="0.08"
+    />
+    <path
+      d="M138 122c17-9 28-23 30-39-16 4-27 18-30 39Z"
+      stroke="var(--accent)"
+      stroke-width="1"
+      fill="var(--accent)"
+      fill-opacity="0.06"
+    />
+
+    <!-- Companion blade & leaves -->
+    <path d="M92 162c1-38-10-66-7-96" stroke="var(--accent)" stroke-width="1.1" stroke-linecap="round" opacity="0.65" />
+    <path
+      d="M91 154c-16-14-22-30-19-48 13 10 19 26 19 48Z"
+      stroke="var(--accent)"
+      stroke-width="0.95"
+      fill="var(--accent)"
+      fill-opacity="0.06"
+    />
+    <path
+      d="M88 124c14-12 20-25 18-41-12 8-18 22-18 41Z"
+      stroke="var(--accent)"
+      stroke-width="0.9"
+      fill="var(--accent)"
+      fill-opacity="0.05"
+    />
+
+    <!-- Lotus blossom at top of main stem -->
+    <g transform="translate(138 70)">
+      <path d="M0 0c-6-12-5.5-26 0-36 5.5 10 6 24 0 36Z" stroke="var(--accent)" stroke-width="1.2" fill="var(--accent)" fill-opacity="0.09" />
+      <path d="M0 0c-13-8-18-19-15-31 9 6 14 17 15 31ZM0 0c13-8 18-19 15-31-9 6-14 17-15 31Z" stroke="var(--accent)" stroke-width="1.1" fill="var(--accent)" fill-opacity="0.06" />
+      <path d="M0 0c-17-2-27-9-31-19 12 0 22 7 31 19ZM0 0c17-2 27-9 31-19-12 0-22 7-31 19Z" stroke="var(--accent)" stroke-width="1.05" fill="var(--gold)" fill-opacity="0.14" />
+      <path d="M-12 4c7 3.5 17 3.5 24 0" stroke="var(--gold)" stroke-width="1.1" stroke-linecap="round" opacity="0.85" />
+    </g>
+  </svg>
+)}
+
+<style>
+  .ornament-mark {
+    display: block;
+    overflow: visible;
+  }
+  .ornament-title-ripple {
+    width: 4.5rem;
+    height: auto;
+  }
+  .ornament-lotus-crest {
+    width: 3.25rem;
+    height: auto;
+  }
+  .ornament-cover-flower {
+    width: min(100%, 16rem);
+    height: auto;
+  }
+</style>
