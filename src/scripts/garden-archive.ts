@@ -8,7 +8,7 @@ interface GardenIndexItem {
   body: string;
 }
 
-/** Group/kind/tag filtering and full-text search on /garden/. */
+/** Clean archive filtering, full-text search, and desktop margin photo echo on /garden/. */
 export function mountGardenArchive() {
   const items = Array.from(document.querySelectorAll<HTMLElement>('.entry-item[data-href]'));
   const yearGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-year-group]'));
@@ -25,6 +25,14 @@ export function mountGardenArchive() {
     document.getElementById('garden-reset-btn'),
     document.getElementById('garden-empty-reset'),
   ].filter((el): el is HTMLElement => el instanceof HTMLElement);
+
+  // Desktop hover marginalia preview elements
+  const echoBox = document.getElementById('garden-margin-echo');
+  const echoImg = document.getElementById('echo-preview-img') as HTMLImageElement | null;
+  const echoKind = document.getElementById('echo-preview-kind');
+  const echoTitle = document.getElementById('echo-preview-title');
+  const echoMeta = document.getElementById('echo-preview-meta');
+  const echoLink = document.getElementById('echo-preview-link') as HTMLAnchorElement | null;
 
   const params = new URL(location.href).searchParams;
   let activeGroup = params.get('group') || 'all';
@@ -82,6 +90,24 @@ export function mountGardenArchive() {
       }
     }
   }
+
+  function updateMarginEcho(row: HTMLElement | null) {
+    if (!echoBox || !echoImg) return;
+    const target = row && row.dataset.echoThumb ? row : items.find((item) => !item.hidden && item.dataset.echoThumb) || items.find((item) => item.dataset.echoThumb);
+    if (!target || !target.dataset.echoThumb) return;
+
+    echoImg.src = target.dataset.echoThumb;
+    echoImg.alt = target.dataset.echoTitle || '';
+    if (echoKind) echoKind.textContent = target.dataset.echoKind || '影像边注';
+    if (echoTitle) echoTitle.textContent = target.dataset.echoTitle || '';
+    if (echoMeta) echoMeta.textContent = `${target.dataset.title || ''} · ${target.dataset.echoDate || ''}`;
+    if (echoLink) echoLink.href = target.dataset.echoId ? `/collection/?frame=${encodeURIComponent(target.dataset.echoId)}` : '/collection/';
+  }
+
+  items.forEach((item) => {
+    item.addEventListener('mouseenter', () => updateMarginEcho(item));
+    item.addEventListener('focusin', () => updateMarginEcho(item));
+  });
 
   async function applyFilters(updateUrl = true) {
     const terms = normalize(activeQuery).split(/\s+/).filter(Boolean);
@@ -172,6 +198,8 @@ export function mountGardenArchive() {
       statusLabel.textContent = labels.join(' · ');
       statusCount.textContent = String(count);
     }
+
+    updateMarginEcho(null);
 
     if (updateUrl) {
       const url = new URL(location.href);

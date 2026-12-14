@@ -129,7 +129,7 @@ async function fetchLiveStarHistory(repos: GitHubRepo[] | null, force: boolean):
   return cached.stale || null;
 }
 
-/** Hydrate interactive heatmap, Canvas star curve, and live GitHub repository list. */
+/** Hydrate spot-ink contribution pixel band, linked Canvas star curve, and live GitHub repository index. */
 export function mountGitHubCorner(root: HTMLElement) {
   let state: GitHubCornerState = {
     config: {
@@ -170,7 +170,7 @@ export function mountGitHubCorner(root: HTMLElement) {
     if (!aligned.length) {
       const msg = document.createElement('p');
       msg.className = 'gh-empty-msg';
-      msg.textContent = '暂未拉取到贡献日历，可稍后点击「刷新动态」重试。';
+      msg.textContent = '暂未拉取到贡献日历，可点击右上刷新。';
       heatmapGrid.append(msg);
       return;
     }
@@ -194,7 +194,7 @@ export function mountGitHubCorner(root: HTMLElement) {
     }
 
     if (statContribs) statContribs.textContent = String(total);
-    if (heatmapReadout) heatmapReadout.textContent = `共 ${total} 次提交 · 悬停查看日期`;
+    if (heatmapReadout) heatmapReadout.textContent = `共 ${total} 次提交 · 移动查看日期`;
   }
 
   const onCellInspect = (e: Event) => {
@@ -207,14 +207,14 @@ export function mountGitHubCorner(root: HTMLElement) {
   heatmapGrid?.addEventListener('focusin', onCellInspect);
   heatmapGrid?.addEventListener('mouseleave', () => {
     if (heatmapReadout && state.contributions.days.length) {
-      heatmapReadout.textContent = `共 ${state.contributions.total} 次提交 · 悬停查看日期`;
+      heatmapReadout.textContent = `共 ${state.contributions.total} 次提交 · 移动查看日期`;
     }
   });
 
   function renderStarChart() {
     if (!starCanvas?.parentElement) return;
     const cssWidth = Math.max(260, Math.floor(starCanvas.parentElement.clientWidth));
-    const cssHeight = 196;
+    const cssHeight = 176;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     starCanvas.width = cssWidth * dpr;
@@ -228,10 +228,10 @@ export function mountGitHubCorner(root: HTMLElement) {
     ctx.clearRect(0, 0, cssWidth, cssHeight);
 
     const cs = getComputedStyle(document.documentElement);
-    const lineColor = cs.getPropertyValue('--accent').trim() || '#4c7776';
-    const sealColor = cs.getPropertyValue('--seal').trim() || '#955a46';
-    const mutedColor = cs.getPropertyValue('--ink-muted').trim() || '#6c726d';
-    const ruleColor = cs.getPropertyValue('--rule').trim() || 'rgba(38,41,37,0.12)';
+    const lineColor = cs.getPropertyValue('--accent-solid').trim() || '#01847f';
+    const sealColor = cs.getPropertyValue('--seal').trim() || '#f34718';
+    const mutedColor = cs.getPropertyValue('--ink-muted').trim() || '#2d5f5b';
+    const ruleColor = cs.getPropertyValue('--rule').trim() || 'rgba(7,34,32,0.14)';
 
     const points = state.starHistory.points;
     if (!points.length) {
@@ -242,10 +242,10 @@ export function mountGitHubCorner(root: HTMLElement) {
       return;
     }
 
-    const padL = 36;
-    const padR = 16;
-    const padT = 16;
-    const padB = 28;
+    const padL = 34;
+    const padR = 14;
+    const padT = 14;
+    const padB = 26;
     const plotW = cssWidth - padL - padR;
     const plotH = cssHeight - padT - padB;
 
@@ -273,7 +273,7 @@ export function mountGitHubCorner(root: HTMLElement) {
       const val = Math.round((maxY * i) / 3);
       const y = padT + plotH - (val / maxY) * plotH;
       ctx.beginPath();
-      ctx.setLineDash([3, 3]);
+      ctx.setLineDash([2, 3]);
       ctx.moveTo(padL, y);
       ctx.lineTo(padL + plotW, y);
       ctx.stroke();
@@ -287,28 +287,27 @@ export function mountGitHubCorner(root: HTMLElement) {
     ctx.textAlign = 'right';
     ctx.fillText(points[points.length - 1].date.slice(0, 7), padL + plotW, padT + plotH + 8);
 
-    const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-    grad.addColorStop(0, `${lineColor}33`);
-    grad.addColorStop(1, `${lineColor}03`);
     ctx.beginPath();
     ctx.moveTo(coords[0].x, padT + plotH);
     coords.forEach((c) => ctx.lineTo(c.x, c.y));
     ctx.lineTo(coords[coords.length - 1].x, padT + plotH);
     ctx.closePath();
-    ctx.fillStyle = grad;
+    ctx.fillStyle = lineColor;
+    ctx.globalAlpha = 0.14;
     ctx.fill();
+    ctx.globalAlpha = 1;
 
     ctx.beginPath();
     coords.forEach((c, idx) => (idx === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)));
     ctx.strokeStyle = lineColor;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.lineJoin = 'round';
     ctx.stroke();
 
     coords.forEach((c, idx) => {
       const active = idx === hoverPointIndex;
       ctx.beginPath();
-      ctx.arc(c.x, c.y, active ? 5 : 2.8, 0, Math.PI * 2);
+      ctx.arc(c.x, c.y, active ? 5.5 : 3, 0, Math.PI * 2);
       ctx.fillStyle = active ? sealColor : lineColor;
       ctx.fill();
     });
@@ -317,7 +316,7 @@ export function mountGitHubCorner(root: HTMLElement) {
       const c = coords[hoverPointIndex];
       ctx.beginPath();
       ctx.setLineDash([2, 2]);
-      ctx.strokeStyle = mutedColor;
+      ctx.strokeStyle = sealColor;
       ctx.moveTo(c.x, padT);
       ctx.lineTo(c.x, padT + plotH);
       ctx.stroke();
@@ -325,13 +324,40 @@ export function mountGitHubCorner(root: HTMLElement) {
     }
   }
 
+  function highlightRepoInChart(repoName: string | null) {
+    const points = state.starHistory.points;
+    if (!repoName) {
+      hoverPointIndex = -1;
+      if (starReadoutEl && points.length) {
+        starReadoutEl.textContent = `当前累计 ${state.starHistory.totalStars} 颗星 · 悬停仓库可定位对应节点`;
+      }
+      renderStarChart();
+      return;
+    }
+    const idx = points.findIndex((p) => p.label === repoName);
+    if (idx >= 0) {
+      hoverPointIndex = idx;
+      const chosen = points[idx];
+      if (starReadoutEl) {
+        starReadoutEl.textContent = `${chosen.date} · 累计 ${chosen.total} ★（节点：${chosen.label}）`;
+      }
+      renderStarChart();
+    }
+  }
+
+  repoListEl?.addEventListener('mouseover', (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('.gh-repo-item[data-repo-name]');
+    if (row) highlightRepoInChart(row.dataset.repoName || null);
+  });
+  repoListEl?.addEventListener('mouseleave', () => highlightRepoInChart(null));
+
   starCanvas?.addEventListener('mousemove', (e) => {
     const points = state.starHistory.points;
     if (!points.length || !starCanvas) return;
     const rect = starCanvas.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
-    const padL = 36;
-    const padR = 16;
+    const padL = 34;
+    const padR = 14;
     const plotW = Math.max(1, rect.width - padL - padR);
     const minTs = new Date(`${points[0].date}T00:00:00Z`).valueOf();
     const maxTs = Math.max(minTs + 86400000, new Date(`${points[points.length - 1].date}T00:00:00Z`).valueOf());
@@ -355,15 +381,15 @@ export function mountGitHubCorner(root: HTMLElement) {
         ? `${chosen.date} · 累计 ${chosen.total} ★（节点：${chosen.label}）`
         : `${chosen.date} · 累计 ${chosen.total} ★`;
     }
+    repoListEl?.querySelectorAll<HTMLElement>('.gh-repo-item').forEach((item) => {
+      item.classList.toggle('is-highlighted', Boolean(chosen.label && item.dataset.repoName === chosen.label));
+    });
     renderStarChart();
   });
 
   starCanvas?.addEventListener('mouseleave', () => {
-    hoverPointIndex = -1;
-    if (starReadoutEl && state.starHistory.points.length) {
-      starReadoutEl.textContent = `当前累计 ${state.starHistory.totalStars} 颗星 · 移动指针查看节点`;
-    }
-    renderStarChart();
+    repoListEl?.querySelectorAll('.gh-repo-item').forEach((item) => item.classList.remove('is-highlighted'));
+    highlightRepoInChart(null);
   });
 
   function renderRepoList(repos: GitHubRepo[]) {
@@ -386,6 +412,7 @@ export function mountGitHubCorner(root: HTMLElement) {
     for (const repo of repos) {
       const li = document.createElement('li');
       li.className = 'gh-repo-item';
+      li.dataset.repoName = repo.name;
 
       const top = document.createElement('div');
       top.className = 'gh-repo-top';
@@ -433,9 +460,11 @@ export function mountGitHubCorner(root: HTMLElement) {
       }
 
       top.append(nameWrap, nums);
+      const updatedLabel = repo.pushedAt ? repo.pushedAt.slice(0, 7).replace('-', '.') : '';
+      const fallbackDesc = [repo.language, updatedLabel ? `最近更新于 ${updatedLabel}` : ''].filter(Boolean).join(' · ') || '公开代码仓库';
       const desc = document.createElement('p');
       desc.className = 'gh-repo-desc';
-      desc.textContent = repo.description || '还没有写简介的一个小仓库。';
+      desc.textContent = repo.description || fallbackDesc;
 
       li.append(top, desc);
       repoListEl.append(li);
@@ -448,7 +477,7 @@ export function mountGitHubCorner(root: HTMLElement) {
     if (statStars) statStars.textContent = String(history.totalStars);
     if (statForks) statForks.textContent = String(history.totalForks);
     if (starModeEl) starModeEl.textContent = history.mode === 'exact' ? '按日点星记录' : '按仓库累计轨迹';
-    if (starReadoutEl) starReadoutEl.textContent = `当前累计 ${history.totalStars} 颗星 · 移动指针查看节点`;
+    if (starReadoutEl) starReadoutEl.textContent = `当前累计 ${history.totalStars} 颗星 · 悬停仓库可定位对应节点`;
     renderStarChart();
   }
 

@@ -7,6 +7,12 @@ const navItemSchema = z.object({
   external: z.boolean().optional(),
 });
 
+const quoteSchema = z.object({
+  text: z.string(),
+  source: z.string(),
+  href: z.string(),
+});
+
 const siteSchema = z.object({
   brand: z.object({
     name: z.string(),
@@ -21,6 +27,7 @@ const siteSchema = z.object({
     heading: z.string(),
     paragraphs: z.array(z.string()),
     githubNote: z.string(),
+    quotes: z.array(quoteSchema).default([]),
   }),
   anthology: z.object({
     title: z.string(),

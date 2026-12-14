@@ -2,17 +2,13 @@
 import { site } from '../lib/site';
 
 const path = Astro.url.pathname;
-const isNavCurrent = (href: string) => {
-  if (href === '/') return path === '/';
-  return path.startsWith(href);
-};
-
+const isNavCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 const dev = import.meta.env.DEV;
 ---
 <header class="site-header">
   <div class="shell header-inner">
     <a class="brand" href="/" aria-label={`${site.brand.name} 首页`}>
-      <span class="seal-glyph brand-seal" aria-hidden="true">{site.brand.seal}</span>
+      <span class="seal-glyph" aria-hidden="true">{site.brand.seal}</span>
       <span class="brand-word">
         <b translate="no">{site.brand.name}</b>
         <span>{site.brand.subtitle}</span>
@@ -36,11 +32,21 @@ const dev = import.meta.env.DEV;
       <button
         class="tool-btn"
         type="button"
-        id="theme-cycle-btn"
-        aria-label="切换纸间或夜蓝阅读模式"
-        title="切换昼夜模式（随天时 / 纸间 / 夜蓝）"
+        id="compass-open-btn"
+        aria-label="打开全站快捷漫游尺（快捷键 /）"
+        title="快捷漫游（按 / 键）"
       >
-        <span id="theme-cycle-label">随天时</span>
+        漫游 /
+      </button>
+      <button
+        class="tool-btn"
+        type="button"
+        id="theme-cycle-btn"
+        aria-label="切换色彩主题"
+        title="切换色卡（天时 / 桃坪绿粉 / 榴花玄青 / 夜澜紫黑）"
+      >
+        <span class="theme-swatches" aria-hidden="true"><i /><i /></span>
+        <span id="theme-cycle-label">天时</span>
       </button>
     </div>
   </div>
@@ -50,12 +56,17 @@ const dev = import.meta.env.DEV;
   (() => {
     const btn = document.getElementById('theme-cycle-btn');
     const label = document.getElementById('theme-cycle-label');
-    const order = ['auto', 'paper', 'night'];
-    const labels = { auto: '随天时', paper: '纸间', night: '夜蓝' };
+    const order = ['auto', 'blossom', 'poster', 'night'];
+    const labels = {
+      auto: '天时',
+      blossom: '桃坪绿粉',
+      poster: '榴花玄青',
+      night: '夜澜紫黑',
+    };
 
     function syncLabel() {
       const mode = window.__ripplesheTheme?.getMode?.() || 'auto';
-      if (label) label.textContent = labels[mode] || '随天时';
+      if (label) label.textContent = labels[mode] || '天时';
     }
 
     btn?.addEventListener('click', () => {

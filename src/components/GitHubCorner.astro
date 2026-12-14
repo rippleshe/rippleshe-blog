@@ -46,55 +46,46 @@ const initialPayload = {
     </div>
   </div>
 
-  <div class="github-stats-strip" aria-label="GitHub 实时统计概览">
-    <div class="gh-stat">
-      <b id="gh-stat-repos">{initialRepos.length || '—'}</b>
-      <span>公开仓库</span>
-    </div>
-    <div class="gh-stat">
-      <b id="gh-stat-stars">{initialRepos.length ? initialStarHistory.totalStars : '—'}</b>
-      <span>累计 Star</span>
-    </div>
-    <div class="gh-stat">
-      <b id="gh-stat-forks">{initialRepos.length ? initialStarHistory.totalForks : '—'}</b>
-      <span>累计 Fork</span>
-    </div>
-    <div class="gh-stat">
-      <b id="gh-stat-contribs">{contribSnapshot.source === 'live' ? contribSnapshot.total : '—'}</b>
-      <span>近一年提交</span>
-    </div>
+  <!-- Single typographic colophon bar instead of 4 KPI boxes -->
+  <div class="gh-colophon-strip" aria-label="GitHub 实时统计概览">
+    <span><b id="gh-stat-repos">{initialRepos.length || '—'}</b> 公开仓库</span>
+    <span aria-hidden="true">·</span>
+    <span><b id="gh-stat-stars">{initialRepos.length ? initialStarHistory.totalStars : '—'}</b> 累计星标</span>
+    <span aria-hidden="true">·</span>
+    <span><b id="gh-stat-forks">{initialRepos.length ? initialStarHistory.totalForks : '—'}</b> 次派生</span>
+    <span aria-hidden="true">·</span>
+    <span>近一年 <b id="gh-stat-contribs">{contribSnapshot.source === 'live' ? contribSnapshot.total : '—'}</b> 次提交</span>
   </div>
 
-  <div class="github-visuals">
-    <article class="gh-panel" aria-labelledby="gh-heatmap-title">
+  <!-- Full-bleed pixel band + star trajectory without nested box borders -->
+  <div class="gh-band-grid">
+    <div class="gh-band-panel" aria-labelledby="gh-heatmap-title">
       <div class="gh-panel-head">
-        <h3 id="gh-heatmap-title">近一年绿点日历</h3>
+        <h3 id="gh-heatmap-title">366 日提交像素带</h3>
         <span class="gh-panel-meta" id="gh-heatmap-readout">
-          {contribSnapshot.source === 'live' ? `共 ${contribSnapshot.total} 次提交 · 悬停查看日期` : '等待同步日历数据…'}
+          {contribSnapshot.source === 'live' ? `共 ${contribSnapshot.total} 次提交 · 移动查看日期` : '等待同步日历…'}
         </span>
       </div>
 
-      <div class="gh-heatmap-scroll">
-        <div class="gh-heatmap-grid" id="gh-heatmap-grid" role="grid" aria-label="GitHub 近一年提交热力日历">
-          {alignedDays.length > 0 ? (
-            alignedDays.map((day) =>
-              day.level < 0 ? (
-                <span class="gh-cell gh-cell-pad" aria-hidden="true" />
-              ) : (
-                <button
-                  type="button"
-                  class="gh-cell"
-                  data-level={day.level}
-                  data-date={day.date}
-                  aria-label={`${day.date} 提交等级 ${day.level}`}
-                  title={`${day.date} · 活跃度 Lv.${day.level}`}
-                />
-              ),
-            )
-          ) : (
-            <p class="gh-empty-msg">暂未拉取到贡献日历，点击右上「刷新动态」可重新获取。</p>
-          )}
-        </div>
+      <div class="gh-heatmap-grid" id="gh-heatmap-grid" role="grid" aria-label="GitHub 近一年提交热力日历">
+        {alignedDays.length > 0 ? (
+          alignedDays.map((day) =>
+            day.level < 0 ? (
+              <span class="gh-cell gh-cell-pad" aria-hidden="true" />
+            ) : (
+              <button
+                type="button"
+                class="gh-cell"
+                data-level={day.level}
+                data-date={day.date}
+                aria-label={`${day.date} 提交等级 ${day.level}`}
+                title={`${day.date} · 活跃度 Lv.${day.level}`}
+              />
+            ),
+          )
+        ) : (
+          <p class="gh-empty-msg">暂未拉取到贡献日历，可点击右上刷新。</p>
+        )}
       </div>
 
       <div class="gh-heatmap-legend">
@@ -106,56 +97,61 @@ const initialPayload = {
         <i class="gh-cell-swatch" data-level="4" />
         <span>高</span>
       </div>
-    </article>
+    </div>
 
-    <article class="gh-panel" aria-labelledby="gh-star-title">
+    <div class="gh-band-panel" aria-labelledby="gh-star-title">
       <div class="gh-panel-head">
-        <h3 id="gh-star-title">Star 增长曲线</h3>
+        <h3 id="gh-star-title">星标增长曲线</h3>
         <span class="gh-panel-meta" id="gh-star-mode">
           {initialStarHistory.mode === 'exact' ? '按日点星记录' : '按仓库累计轨迹'}
         </span>
       </div>
 
       <div class="gh-canvas-wrap">
-        <canvas id="gh-star-canvas" height="196" aria-label="GitHub Star 累计增长曲线图"></canvas>
+        <canvas id="gh-star-canvas" height="176" aria-label="GitHub Star 累计增长曲线图"></canvas>
       </div>
       <p class="gh-canvas-readout" id="gh-star-readout">
         {initialStarHistory.points.length
-          ? `当前累计 ${initialStarHistory.totalStars} 颗星 · 移动指针查看节点`
+          ? `当前累计 ${initialStarHistory.totalStars} 颗星 · 悬停仓库可定位对应节点`
           : '待连上 GitHub 后绘制星标变化'}
       </p>
-    </article>
+    </div>
   </div>
 
+  <!-- Unboxed ruled directory of repositories -->
   <div class="gh-repo-block">
     <div class="gh-repo-header">
-      <h3>公开的几个小项目</h3>
+      <h3>公开代码目录</h3>
       <span id="gh-sync-note">
-        {repoSnapshot.source === 'live' ? `共 ${initialRepos.length} 个仓库` : '稍后将自动同步'}
+        {repoSnapshot.source === 'live' ? `共 ${initialRepos.length} 个仓库` : '自动同步中'}
       </span>
     </div>
 
     <ul class="gh-repo-list" id="gh-repo-list">
       {initialRepos.length > 0 ? (
-        initialRepos.map((repo) => (
-          <li class="gh-repo-item">
-            <div class="gh-repo-top">
-              <div class="gh-repo-name">
-                <a href={repo.url} target="_blank" rel="noreferrer" translate="no">{repo.name}</a>
-                {repo.featured && <span class="gh-repo-pin">置顶</span>}
-                {repo.language && <span class="gh-repo-lang" translate="no">{repo.language}</span>}
+        initialRepos.map((repo) => {
+          const updatedLabel = repo.pushedAt ? repo.pushedAt.slice(0, 7).replace('-', '.') : '';
+          const fallbackDesc = [repo.language, updatedLabel ? `最近更新于 ${updatedLabel}` : ''].filter(Boolean).join(' · ') || '公开代码仓库';
+          return (
+            <li class="gh-repo-item" data-repo-name={repo.name}>
+              <div class="gh-repo-top">
+                <div class="gh-repo-name">
+                  <a href={repo.url} target="_blank" rel="noreferrer" translate="no">{repo.name}</a>
+                  {repo.featured && <span class="gh-repo-pin">置顶</span>}
+                  {repo.language && <span class="gh-repo-lang" translate="no">{repo.language}</span>}
+                </div>
+                <div class="gh-repo-nums">
+                  <span>★ {repo.stars}</span>
+                  <span>Fork {repo.forks}</span>
+                  {repo.homepage && (
+                    <a class="text-link" href={repo.homepage} target="_blank" rel="noreferrer">主页 ↗</a>
+                  )}
+                </div>
               </div>
-              <div class="gh-repo-nums">
-                <span>★ {repo.stars}</span>
-                <span>Fork {repo.forks}</span>
-                {repo.homepage && (
-                  <a class="text-link" href={repo.homepage} target="_blank" rel="noreferrer">主页 ↗</a>
-                )}
-              </div>
-            </div>
-            <p class="gh-repo-desc">{repo.description || '还没有写简介的一个小仓库。'}</p>
-          </li>
-        ))
+              <p class="gh-repo-desc">{repo.description || fallbackDesc}</p>
+            </li>
+          );
+        })
       ) : (
         <li class="gh-repo-empty">正在读取 GitHub 公开仓库…</li>
       )}

@@ -1,51 +1,57 @@
-:root {
+:root,
+html[data-theme='blossom'] {
   color-scheme: light;
 
-  /* Paper (Light) — grounded in 《美与浪漫集》 preamble */
-  --bg: #f4efe2;
-  --bg-elevated: #faf6ec;
-  --bg-recessed: #eae3d2;
-  --bg-wash: rgba(76, 119, 118, 0.06);
+  /* 桃坪绿粉 · 马尔斯绿 (#01847F) × 玫瑰粉 (#F9D2E4) */
+  --bg: #fcf4f8;
+  --bg-elevated: #ffffff;
+  --bg-recessed: #f9d2e4;      /* 玫瑰粉大片画布 */
+  --bg-band: #01847f;          /* 马尔斯绿满幅色带 */
+  --bg-wash: rgba(1, 132, 127, 0.08);
 
-  --ink: #262925;
-  --ink-soft: #4e5650;
-  --ink-muted: #656e68;
+  --ink: #072220;
+  --ink-soft: #1a4744;
+  --ink-muted: #2d5f5b;        /* > 5.8:1 on #fcf4f8, > 4.6:1 on #f9d2e4 */
+  --ink-on-band: #f9d2e4;      /* 玫瑰粉大标题字 / >3.4:1 */
+  --ink-on-band-body: #ffffff; /* 白色细小字正文 / 4.77:1 */
 
-  --accent: #4c7776;
-  --accent-soft: rgba(76, 119, 118, 0.14);
-  --seal: #955a46;
-  --seal-soft: rgba(149, 90, 70, 0.12);
-  --gold: #b49c6e;
-  --deep: #1f3e52;
+  --accent: #016b67;           /* 文本与链接保持 >= 5.2:1 */
+  --accent-solid: #01847f;     /* 品牌主色块马尔斯绿 */
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(1, 132, 127, 0.14);
 
-  --rule: rgba(38, 41, 37, 0.13);
-  --rule-strong: rgba(38, 41, 37, 0.28);
-  --shadow-soft: 0 12px 32px rgba(31, 62, 82, 0.07);
-  --shadow-modal: 0 24px 64px rgba(22, 48, 63, 0.18);
-  --backdrop: rgba(22, 48, 63, 0.56);
+  --seal: #f34718;             /* 榴花红朱印 */
+  --seal-ink: #ffffff;
+  --seal-soft: rgba(243, 71, 24, 0.12);
+  --deep: #015955;
 
-  /* Typography */
-  --font-serif: 'EB Garamond', 'LXGW NeoZhiSong', 'Songti SC', STSong, Georgia, serif;
-  --font-kai: 'EB Garamond', 'LXGW WenKai', 'Kaiti SC', STKaiti, Georgia, serif;
-  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --rule: rgba(7, 34, 32, 0.14);
+  --rule-strong: rgba(7, 34, 32, 0.34);
+  --shadow-soft: 0 14px 30px -10px rgba(1, 56, 54, 0.14);
+  --shadow-modal: 0 24px 56px -12px rgba(7, 34, 32, 0.28);
+  --backdrop: rgba(7, 34, 32, 0.64);
+
+  /* 寄托于纸面和印刷品的自托管字体栈 */
+  --font-serif: 'EB Garamond', 'LXGW NeoZhiSong', 'Songti SC', Georgia, serif;
+  --font-kai: 'EB Garamond', 'LXGW WenKai', 'Kaiti SC', Georgia, serif;
+  --font-sans: 'Source Han Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', SFMono-Regular, Consolas, monospace;
 
-  /* Strict 12px legibility floor */
-  --text-xs: 0.75rem;      /* 12px */
-  --text-sm: 0.875rem;     /* 14px */
-  --text-base: 1.0625rem;  /* 17px */
-  --text-lg: 1.25rem;      /* 20px */
-  --text-xl: clamp(1.375rem, 2vw, 1.75rem);
-  --text-2xl: clamp(1.75rem, 3vw, 2.375rem);
-  --text-display: clamp(2.25rem, 4.6vw, 3.25rem);
+  /* 严格保持 12px 以上可读下限与克制尺度 */
+  --text-xs: 0.78rem;          /* ~12.5px */
+  --text-sm: 0.875rem;         /* 14px */
+  --text-base: 1.0625rem;      /* 17px */
+  --text-lg: 1.25rem;          /* 20px */
+  --text-xl: clamp(1.4rem, 2.2vw, 1.85rem);
+  --text-2xl: clamp(1.8rem, 3.1vw, 2.5rem);
+  --text-display: clamp(2.15rem, 4.1vw, 3.25rem);
 
-  /* Layout & Spacing */
-  --shell: min(68rem, calc(100vw - 2.5rem));
+  --shell: min(72rem, calc(100vw - 2.5rem));
   --measure: 42rem;
   --measure-verse: 32rem;
-  --radius: 3px;
+  --radius: 2px;
   --radius-pill: 999px;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -54,43 +60,72 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-8: 3rem;
-  --space-10: 4rem;
+  --space-10: 4.25rem;
   --space-12: 5.5rem;
 }
 
-html[data-day-phase='dawn'] {
-  --bg: #f3efe4;
-  --bg-wash: rgba(76, 119, 118, 0.08);
-}
+html[data-theme='poster'] {
+  color-scheme: dark;
 
-html[data-day-phase='dusk'] {
-  --bg: #f5ede0;
-  --bg-recessed: #ebe0ce;
-  --bg-wash: rgba(149, 90, 70, 0.07);
+  /* 榴花玄青 · 玄青色 (#1E1E1E) × 榴花红 (#F34718) */
+  --bg: #1e1e1e;
+  --bg-elevated: #272727;
+  --bg-recessed: #151515;
+  --bg-band: #f34718;          /* 榴花红满幅高反差带 */
+  --bg-wash: rgba(243, 71, 24, 0.11);
+
+  --ink: #f6f3ec;
+  --ink-soft: #d7d0c4;
+  --ink-muted: #b0a89b;        /* > 6.5:1 warm stone */
+  --ink-on-band: #141414;      /* 玄青在榴花红上 > 5.0:1 */
+  --ink-on-band-body: #141414;
+
+  --accent: #ff6c42;           /* 小字链接保持 > 5.8:1 */
+  --accent-solid: #f34718;     /* 品牌主色榴花红 */
+  --accent-ink: #141414;
+  --accent-soft: rgba(243, 71, 24, 0.18);
+
+  --seal: #f34718;
+  --seal-ink: #141414;
+  --seal-soft: rgba(243, 71, 24, 0.18);
+  --deep: #ff7e57;
+
+  --rule: rgba(246, 243, 236, 0.14);
+  --rule-strong: rgba(246, 243, 236, 0.34);
+  --shadow-soft: 0 16px 34px -10px rgba(0, 0, 0, 0.55);
+  --shadow-modal: 0 28px 64px -12px rgba(0, 0, 0, 0.72);
+  --backdrop: rgba(14, 14, 14, 0.82);
 }
 
 html[data-theme='night'] {
   color-scheme: dark;
 
-  --bg: #142531;
-  --bg-elevated: #1b3242;
-  --bg-recessed: #0f1d27;
-  --bg-wash: rgba(126, 183, 180, 0.09);
+  /* 夜澜随笔 · 墨黑色 (#0B0C10) × 香芋紫 (#C98EFF) */
+  --bg: #0b0c10;
+  --bg-elevated: #14161f;
+  --bg-recessed: #1b1728;
+  --bg-band: #c98eff;          /* 香芋紫满幅高对比色带 */
+  --bg-wash: rgba(201, 142, 255, 0.11);
 
-  --ink: #efead9;
-  --ink-soft: #bcc7c2;
-  --ink-muted: #93a3a5;
+  --ink: #f4effb;
+  --ink-soft: #d3c7ea;
+  --ink-muted: #aa9bc7;        /* > 6.2:1 lilac tint */
+  --ink-on-band: #0b0c10;      /* 墨黑在香芋紫上 7.80:1 AAA */
+  --ink-on-band-body: #0b0c10;
 
-  --accent: #84bfbc;
-  --accent-soft: rgba(132, 191, 188, 0.16);
-  --seal: #d9917b;
-  --seal-soft: rgba(217, 145, 123, 0.16);
-  --gold: #c7b58c;
-  --deep: #1f3e52;
+  --accent: #c98eff;           /* 7.80:1 */
+  --accent-solid: #c98eff;
+  --accent-ink: #0b0c10;
+  --accent-soft: rgba(201, 142, 255, 0.18);
 
-  --rule: rgba(239, 234, 217, 0.13);
-  --rule-strong: rgba(239, 234, 217, 0.28);
-  --shadow-soft: 0 14px 36px rgba(6, 13, 19, 0.38);
-  --shadow-modal: 0 28px 72px rgba(4, 10, 15, 0.56);
-  --backdrop: rgba(8, 17, 24, 0.78);
+  --seal: #c98eff;
+  --seal-ink: #0b0c10;
+  --seal-soft: rgba(201, 142, 255, 0.18);
+  --deep: #dfb5ff;
+
+  --rule: rgba(244, 239, 251, 0.14);
+  --rule-strong: rgba(244, 239, 251, 0.34);
+  --shadow-soft: 0 18px 36px -10px rgba(0, 0, 0, 0.65);
+  --shadow-modal: 0 28px 68px -12px rgba(0, 0, 0, 0.82);
+  --backdrop: rgba(6, 7, 10, 0.84);
 }

@@ -79,7 +79,18 @@ export async function syncInbox() {
     const title = (meta.title || path.basename(file, ext)).trim();
     const tags = Array.isArray(meta.tags) ? meta.tags : String(meta.tags || '').split(/[,，+]/).map((s) => s.trim()).filter(Boolean);
     const id = `${IMAGE_EXTS.has(ext) ? 'p' : 'd'}-${date.toISOString().slice(0,10).replaceAll('-','')}-${sourceHash.slice(0,8)}`;
-    const common = { id, title, date: date.toISOString(), tags, featured: Boolean(meta.featured), publish: meta.publish !== false, sourceHash, sourceFile: path.basename(file) };
+    const common = {
+      id,
+      title,
+      date: date.toISOString(),
+      tags,
+      featured: Boolean(meta.featured),
+      publish: meta.publish !== false,
+      sourceHash,
+      sourceFile: path.basename(file),
+      ...(String(meta.location || '').trim() ? { location: String(meta.location).trim() } : {}),
+      ...(String(meta.note || '').trim() ? { note: String(meta.note).trim() } : {}),
+    };
 
     if (IMAGE_EXTS.has(ext)) {
       const outDir = path.join(PHOTO_ROOT, year);
@@ -123,6 +134,16 @@ export async function updateLibraryItem(id, patch) {
   if (Array.isArray(patch.tags)) item.tags = patch.tags.map((tag) => String(tag).trim()).filter(Boolean);
   if (typeof patch.featured === 'boolean') item.featured = patch.featured;
   if (typeof patch.publish === 'boolean') item.publish = patch.publish;
+  if (typeof patch.location === 'string') {
+    const loc = patch.location.trim();
+    if (loc) item.location = loc;
+    else delete item.location;
+  }
+  if (typeof patch.note === 'string') {
+    const note = patch.note.trim();
+    if (note) item.note = note;
+    else delete item.note;
+  }
   if (item.type === 'photo' && (patch.display === 'cover' || patch.display === 'contain')) item.display = patch.display;
   await writeLibrary(data);
   return item;

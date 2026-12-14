@@ -88,9 +88,10 @@ const backHref = category === 'poetry' ? '/garden/?view=poetry' : '/garden/';
         </div>
 
         <div class="reading-title-block">
-          <p class="reading-kind">{kind}</p>
           <h1>{title}</h1>
           <div class="reading-meta">
+            <span>{kind}</span>
+            <span aria-hidden="true">·</span>
             <time datetime={date.toISOString()}>{formatDate(date, dateDisplay)}</time>
             {tended && (
               <>
@@ -303,11 +304,12 @@ const backHref = category === 'poetry' ? '/garden/?view=poetry' : '/garden/';
   .reading-epigraph {
     margin: 0 auto var(--space-6);
     max-width: 34rem;
-    padding: var(--space-4) var(--space-5);
-    border-left: 2px solid var(--gold);
-    background: var(--bg-elevated);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule);
     color: var(--ink-soft);
     font-family: var(--font-kai);
+    text-align: center;
   }
 
   .reading-epigraph p {
@@ -353,10 +355,9 @@ const backHref = category === 'poetry' ? '/garden/?view=poetry' : '/garden/';
 
   .reading-editorial-note {
     margin-top: var(--space-8);
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--bg-elevated);
+    padding: 0.9rem 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 0.75rem;

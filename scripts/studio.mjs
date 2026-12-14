@@ -178,6 +178,8 @@ const server = http.createServer(async (req, res) => {
         date: form.get('date') || '',
         title: uploads.length === 1 ? String(form.get('title') || '') : '',
         tags: String(form.get('tags') || ''),
+        location: String(form.get('location') || '').trim(),
+        note: String(form.get('note') || '').trim(),
         featured: form.get('featured') === 'on',
         publish: form.get('publish') === 'on',
         display: form.get('display') === 'contain' ? 'contain' : 'cover',

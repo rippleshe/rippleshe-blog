@@ -1,13 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
-import {
-  formatDate,
-  gardenCategoryOf,
-  gardenUrl,
-  poemStanzaPreview,
-  titleOf,
-} from '../../lib/content';
+import { formatDate, gardenCategoryOf, gardenUrl, poemStanzaPreview, titleOf } from '../../lib/content';
+import { formatLibraryDate, photos } from '../../lib/library';
 import { site } from '../../lib/site';
 
 const entries = (await getCollection('garden', ({ data }) => data.publish))
@@ -28,143 +23,182 @@ const groupCounts = {
 };
 
 const categoryCounts = {
-  all: entries.length,
   poetry: entries.filter((e) => gardenCategoryOf(e.data.kind) === 'poetry').length,
   essay: entries.filter((e) => gardenCategoryOf(e.data.kind) === 'essay').length,
   letter: entries.filter((e) => gardenCategoryOf(e.data.kind) === 'letter').length,
 };
+
+function dayKey(d: Date | string) {
+  const date = new Date(d);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function matchEchoPhoto(entry: (typeof entries)[number], fallbackIdx: number) {
+  const entryDay = dayKey(entry.data.date);
+  const sameDay = photos.find((p) => dayKey(p.date) === entryDay);
+  if (sameDay) return { photo: sameDay, kind: '同日影像' };
+
+  const tagSet = new Set(entry.data.tags);
+  const byTag = photos.find((p) => p.tags.some((t) => tagSet.has(t)));
+  if (byTag) return { photo: byTag, kind: '同题配图' };
+
+  const fallback = photos[fallbackIdx % photos.length];
+  return fallback ? { photo: fallback, kind: '时间线一帧' } : null;
+}
+
+const initialEcho = entries[0] ? matchEchoPhoto(entries[0], 0) : null;
 ---
-<BaseLayout title="文章" description="随手写下的散文、日记与《美与浪漫集》全本篇目。">
+<BaseLayout title="文章" description="随手写下的散文、书信与《美与浪漫集》全本篇目。">
   <div class="shell page-shell garden-page">
     <header class="page-header garden-header">
       <div>
         <h1>文章</h1>
-        <p class="page-lead">
-          {site.anthology.note}
-        </p>
+        <p class="page-lead">{site.anthology.note}</p>
       </div>
 
       <aside class="garden-pdf-box" aria-label="美与浪漫集整本下载">
-        <span>整本排版电子书</span>
         <a class="btn btn-primary" href={site.anthology.pdfUrl} target="_blank" rel="noreferrer">
           下载《美与浪漫集》PDF ↗
         </a>
       </aside>
     </header>
 
-    <section class="garden-controls" aria-label="篇目筛选与检索">
-      <div class="controls-left">
-        <div class="view-tabs" role="tablist" aria-label="栏目分组">
-          <button type="button" class="pill is-active" data-group-tab="all" aria-pressed="true">
-            全部 ({groupCounts.all})
-          </button>
+    <!-- Single unstacked filter bar -->
+    <section class="garden-toolbar" aria-label="篇目筛选与检索">
+      <div class="group-switch" role="tablist" aria-label="栏目分组">
+        <button type="button" class="pill is-active" data-group-tab="all" aria-pressed="true">
+          全部 ({groupCounts.all})
+        </button>
+        {groupCounts.casual > 0 && (
           <button type="button" class="pill" data-group-tab="平时随写" aria-pressed="false">
             平时随写 ({groupCounts.casual})
           </button>
-          <button type="button" class="pill" data-group-tab="美与浪漫集" aria-pressed="false">
-            美与浪漫集 ({groupCounts.anthology})
-          </button>
-        </div>
-
-        <div class="view-tabs" role="tablist" aria-label="文类筛选">
-          <button type="button" class="pill is-active" data-view-tab="all" aria-pressed="true">
-            全类
-          </button>
-          <button type="button" class="pill" data-view-tab="poetry" aria-pressed="false">
-            诗与词 ({categoryCounts.poetry})
-          </button>
-          <button type="button" class="pill" data-view-tab="essay" aria-pressed="false">
-            散文随笔 ({categoryCounts.essay})
-          </button>
-          <button type="button" class="pill" data-view-tab="letter" aria-pressed="false">
-            书信小说 ({categoryCounts.letter})
-          </button>
-        </div>
+        )}
+        <button type="button" class="pill" data-group-tab="美与浪漫集" aria-pressed="false">
+          美与浪漫集 ({groupCounts.anthology})
+        </button>
       </div>
 
-      <label class="search-field">
-        <span class="sr-only">搜索标题、标签或正文字句</span>
-        <input
-          type="search"
-          id="garden-search-input"
-          placeholder="搜索标题、标签或正文字句…"
-          autocomplete="off"
-        />
-      </label>
-    </section>
+      <div class="toolbar-right">
+        <label class="search-field">
+          <span class="sr-only">搜索标题、标签或正文字句</span>
+          <input
+            type="search"
+            id="garden-search-input"
+            placeholder="搜标题、字句或标签…"
+            autocomplete="off"
+          />
+        </label>
 
-    <div class="tag-strip" aria-label="按标签筛选">
-      <button type="button" class="pill is-active" data-garden-tag="" aria-pressed="true">全部标签</button>
-      {tags.slice(0, 12).map(([tag, count]) => (
-        <button type="button" class="pill" data-garden-tag={tag} aria-pressed="false" title={`${count} 篇`}>
-          #{tag}
-        </button>
-      ))}
-      {tags.length > 12 && (
-        <details class="more-tags-details">
-          <summary class="pill">更多标签 ({tags.length - 12})</summary>
-          <div class="more-tags-pool">
-            {tags.slice(12).map(([tag, count]) => (
-              <button type="button" class="pill" data-garden-tag={tag} aria-pressed="false" title={`${count} 篇`}>
-                #{tag}
-              </button>
-            ))}
+        <details class="filter-drawer">
+          <summary class="pill">文类与标签 ▾</summary>
+          <div class="filter-popover">
+            <div class="drawer-section">
+              <p>按文类</p>
+              <div class="drawer-pills">
+                <button type="button" class="pill is-active" data-view-tab="all" aria-pressed="true">全类</button>
+                <button type="button" class="pill" data-view-tab="poetry" aria-pressed="false">诗与词 ({categoryCounts.poetry})</button>
+                <button type="button" class="pill" data-view-tab="essay" aria-pressed="false">散文随笔 ({categoryCounts.essay})</button>
+                <button type="button" class="pill" data-view-tab="letter" aria-pressed="false">书信小说 ({categoryCounts.letter})</button>
+              </div>
+            </div>
+            <div class="drawer-section">
+              <p>按标签（{tags.length}）</p>
+              <div class="drawer-pills">
+                <button type="button" class="pill is-active" data-garden-tag="" aria-pressed="true">全部</button>
+                {tags.map(([tag, count]) => (
+                  <button type="button" class="pill" data-garden-tag={tag} aria-pressed="false" title={`${count} 篇`}>
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </details>
-      )}
-    </div>
+      </div>
+    </section>
 
     <div class="filter-status" id="garden-filter-status" hidden>
       <span>当前筛选：<b id="filter-status-label"></b> · 共 <i id="filter-status-count">0</i> 篇</span>
       <button type="button" class="text-link" id="garden-reset-btn">清除筛选</button>
     </div>
 
-    <section class="archive-years" id="garden-archive" aria-label="文章目录">
-      {years.map((year) => {
-        const yearEntries = entries.filter((e) => e.data.date.getFullYear() === year);
-        return (
-          <div class="year-group" data-year-group>
-            <h2 class="year-heading">{year}</h2>
-            <ul class="year-entries">
-              {yearEntries.map((entry) => {
-                const cat = gardenCategoryOf(entry.data.kind);
-                const grp = groupOf(entry);
-                const verseLine = cat === 'poetry' ? poemStanzaPreview(entry, 2) : '';
-                return (
-                  <li
-                    class="entry-item"
-                    data-href={gardenUrl(entry)}
-                    data-group={grp}
-                    data-category={cat}
-                    data-tags={JSON.stringify(entry.data.tags)}
-                  >
-                    <a href={gardenUrl(entry)} class="entry-link">
-                      <time datetime={entry.data.date.toISOString()}>
-                        {formatDate(entry.data.date, entry.data.dateDisplay)}
-                      </time>
-                      <div class="entry-main">
-                        <span class="entry-title">
-                          {titleOf(entry)}
-                          {grp === '平时随写' && <span class="entry-casual-tag">随写</span>}
-                        </span>
-                        {verseLine && <p class="entry-verse-preview">{verseLine}</p>}
-                        <p class="entry-hit-snippet" data-search-hit hidden></p>
-                      </div>
-                      <span class="entry-kind">{entry.data.kind}</span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        );
-      })}
+    <div class="garden-body-grid">
+      <section class="archive-years" id="garden-archive" aria-label="文章目录">
+        {years.map((year) => {
+          const yearEntries = entries.filter((e) => e.data.date.getFullYear() === year);
+          return (
+            <div class="year-group" data-year-group>
+              <h2 class="year-heading">{year}</h2>
+              <ul class="year-entries">
+                {yearEntries.map((entry, idx) => {
+                  const cat = gardenCategoryOf(entry.data.kind);
+                  const grp = groupOf(entry);
+                  const verseLine = cat === 'poetry' ? poemStanzaPreview(entry, 2) : '';
+                  const echo = matchEchoPhoto(entry, idx);
+                  return (
+                    <li
+                      class="entry-item"
+                      data-href={gardenUrl(entry)}
+                      data-title={titleOf(entry)}
+                      data-group={grp}
+                      data-category={cat}
+                      data-tags={JSON.stringify(entry.data.tags)}
+                      data-echo-id={echo?.photo.id}
+                      data-echo-thumb={echo?.photo.thumb || echo?.photo.src}
+                      data-echo-title={echo?.photo.title}
+                      data-echo-date={echo ? formatLibraryDate(echo.photo.date) : ''}
+                      data-echo-kind={echo?.kind}
+                    >
+                      <a href={gardenUrl(entry)} class="entry-link">
+                        <time datetime={entry.data.date.toISOString()}>
+                          {formatDate(entry.data.date, entry.data.dateDisplay)}
+                        </time>
+                        <div class="entry-main">
+                          <span class="entry-title">
+                            {titleOf(entry)}
+                            {grp === '平时随写' && <span class="entry-casual-tag">随写</span>}
+                          </span>
+                          {verseLine && <p class="entry-verse-preview">{verseLine}</p>}
+                          <p class="entry-hit-snippet" data-search-hit hidden></p>
+                        </div>
+                        <span class="entry-kind">{entry.data.kind}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
 
-      <div class="archive-empty" id="garden-empty" hidden>
-        <p id="garden-empty-msg">没有找到符合条件的文章。</p>
-        <button type="button" class="btn" id="garden-empty-reset">查看全部文章</button>
-      </div>
-    </section>
+        <div class="archive-empty" id="garden-empty" hidden>
+          <p id="garden-empty-msg">没有找到符合条件的文章。</p>
+          <button type="button" class="btn" id="garden-empty-reset">查看全部文章</button>
+        </div>
+      </section>
+
+      <!-- Desktop Marginalia Hover Photo Preview -->
+      {initialEcho && (
+        <aside class="garden-margin-echo" id="garden-margin-echo" aria-label="文章边注影像">
+          <div class="echo-sticky">
+            <span class="echo-label" id="echo-preview-kind">{initialEcho.kind}</span>
+            <a id="echo-preview-link" href={`/collection/?frame=${encodeURIComponent(initialEcho.photo.id)}`}>
+              <img
+                id="echo-preview-img"
+                src={initialEcho.photo.thumb || initialEcho.photo.src}
+                alt={initialEcho.photo.title}
+                loading="lazy"
+              />
+            </a>
+            <b id="echo-preview-title">{initialEcho.photo.title}</b>
+            <small id="echo-preview-meta">
+              {entries[0] ? `${titleOf(entries[0])} · ${formatLibraryDate(initialEcho.photo.date)}` : ''}
+            </small>
+          </div>
+        </aside>
+      )}
+    </div>
   </div>
 </BaseLayout>
 
@@ -188,117 +222,129 @@ const categoryCounts = {
     gap: var(--space-5);
   }
 
-  .garden-pdf-box {
-    display: grid;
-    gap: 0.45rem;
-    justify-items: end;
-  }
-
-  .garden-pdf-box span {
-    color: var(--ink-muted);
-    font-family: var(--font-sans);
-    font-size: var(--text-xs);
-  }
-
-  .garden-controls {
-    margin-top: var(--space-6);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--rule);
+  .garden-toolbar {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-4);
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--rule);
   }
 
-  .controls-left {
-    display: grid;
-    gap: 0.6rem;
-  }
-
-  .view-tabs {
+  .group-switch,
+  .toolbar-right {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-
-  .search-field {
-    flex: 1 1 16rem;
-    max-width: 22rem;
+    align-items: center;
+    gap: 0.45rem;
   }
 
   .search-field input {
-    width: 100%;
-    min-height: 2.35rem;
-    padding: 0.4rem 0.75rem;
-    border: 1px solid var(--rule-strong);
-    border-radius: var(--radius);
-    background: var(--bg-elevated);
+    min-height: 2.1rem;
+    min-width: 13.5rem;
+    padding: 0.25rem 0.2rem;
+    border: 0;
+    border-bottom: 1px solid var(--rule-strong);
+    background: transparent;
     font-family: var(--font-sans);
     font-size: var(--text-sm);
+    color: var(--ink);
   }
 
-  .tag-strip {
-    margin-top: var(--space-4);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
+  .search-field input:focus {
+    outline: none;
+    border-bottom-color: var(--accent);
   }
 
-  .more-tags-details {
-    display: contents;
+  .filter-drawer {
+    position: relative;
   }
 
-  .more-tags-details summary {
+  .filter-drawer summary {
     list-style: none;
   }
 
-  .more-tags-details summary::-webkit-details-marker {
+  .filter-drawer summary::-webkit-details-marker {
     display: none;
   }
 
-  .more-tags-pool {
-    display: contents;
+  .filter-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    z-index: 30;
+    width: min(26rem, 88vw);
+    max-height: 24rem;
+    overflow: auto;
+    padding: var(--space-4);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-modal);
+    border: 1px solid var(--rule-strong);
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .drawer-section p {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+
+  .drawer-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
   }
 
   .filter-status {
-    margin-top: var(--space-4);
-    padding: 0.65rem 0.9rem;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--bg-wash);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--rule);
     font-family: var(--font-sans);
     font-size: var(--text-xs);
     color: var(--ink-soft);
   }
 
-  .filter-status i {
-    font-style: normal;
+  .filter-status b {
     font-weight: 600;
+    color: var(--ink);
   }
 
-  .archive-years {
-    margin-top: var(--space-6);
+  .filter-status i {
+    font-style: normal;
+  }
+
+  .garden-body-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15.5rem;
+    gap: var(--space-8);
+    align-items: start;
+    padding-top: var(--space-4);
   }
 
   .year-group {
     display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    gap: var(--space-6);
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: var(--space-5);
     padding-block: var(--space-6);
-    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule);
+    align-items: start;
+  }
+
+  .year-group:last-of-type {
+    border-bottom: 0;
   }
 
   .year-heading {
     margin: 0;
     font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: var(--text-2xl);
+    font-weight: 700;
+    font-size: clamp(1.75rem, 3vw, 2.3rem);
+    line-height: 1;
     color: var(--accent);
     font-variant-numeric: tabular-nums;
   }
@@ -315,10 +361,15 @@ const categoryCounts = {
 
   .entry-link {
     display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr) auto;
+    grid-template-columns: 6.5rem minmax(0, 1fr) auto;
     gap: var(--space-4);
     align-items: baseline;
     padding-block: 0.9rem;
+    transition: padding-inline-start 160ms var(--ease);
+  }
+
+  .entry-link:hover {
+    padding-inline-start: 0.45rem;
   }
 
   .entry-link time {
@@ -339,14 +390,13 @@ const categoryCounts = {
     flex-wrap: wrap;
     font-size: var(--text-lg);
     line-height: 1.4;
-    transition: color 150ms var(--ease);
   }
 
   .entry-casual-tag {
     padding: 0.05rem 0.45rem;
-    border: 1px solid color-mix(in srgb, var(--seal) 50%, transparent);
-    border-radius: var(--radius-pill);
-    color: var(--seal);
+    background: var(--seal);
+    color: var(--seal-ink);
+    border-radius: var(--radius);
     font-family: var(--font-sans);
     font-size: var(--text-xs);
   }
@@ -357,7 +407,7 @@ const categoryCounts = {
 
   .entry-verse-preview {
     display: none;
-    margin: 0.3rem 0 0;
+    margin: 0.25rem 0 0;
     color: var(--ink-soft);
     font-family: var(--font-kai);
     font-size: var(--text-sm);
@@ -368,17 +418,16 @@ const categoryCounts = {
   }
 
   .entry-hit-snippet {
-    margin: 0.35rem 0 0;
+    margin: 0.3rem 0 0;
     color: var(--ink-soft);
     font-size: var(--text-sm);
     line-height: 1.55;
   }
 
   .entry-hit-snippet :global(mark) {
-    background: var(--seal-soft);
-    color: var(--ink);
-    padding-inline: 0.15rem;
-    border-radius: 2px;
+    background: var(--bg-band);
+    color: var(--ink-on-band-body);
+    padding-inline: 0.2rem;
   }
 
   .entry-kind {
@@ -391,29 +440,78 @@ const categoryCounts = {
   .archive-empty {
     padding: var(--space-8) var(--space-4);
     text-align: center;
-    border: 1px dashed var(--rule-strong);
-    border-radius: var(--radius);
     color: var(--ink-soft);
   }
 
-  @media (max-width: 760px) {
-    .garden-pdf-box {
-      justify-items: start;
+  /* Marginalia hover photo */
+  .garden-margin-echo {
+    position: sticky;
+    top: 5.5rem;
+  }
+
+  .echo-sticky {
+    display: grid;
+    gap: 0.55rem;
+    padding-top: var(--space-2);
+    border-top: 2px solid var(--ink);
+  }
+
+  .echo-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    color: var(--seal);
+  }
+
+  .echo-sticky a {
+    display: block;
+    overflow: hidden;
+    background: var(--bg-recessed);
+    aspect-ratio: 4 / 3;
+  }
+
+  .echo-sticky img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .echo-sticky b {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--text-base);
+  }
+
+  .echo-sticky small {
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+  }
+
+  @media (max-width: 1020px) {
+    .garden-body-grid {
+      grid-template-columns: 1fr;
     }
 
+    .garden-margin-echo {
+      display: none;
+    }
+  }
+
+  @media (max-width: 760px) {
     .year-group {
       grid-template-columns: 1fr;
       gap: var(--space-3);
     }
 
-    .search-field {
-      max-width: none;
+    .search-field input {
+      min-width: 11rem;
     }
   }
 
   @media (max-width: 560px) {
     .entry-link {
       grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem 1rem;
     }
 
     .entry-link time {

@@ -2,6 +2,7 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import GlobalImageViewer from '../components/GlobalImageViewer.astro';
+import CompassPalette from '../components/CompassPalette.astro';
 import { site } from '../lib/site';
 import '../styles/fonts.css';
 import '../styles/tokens.css';
@@ -38,7 +39,7 @@ const ogImageURL = new URL(image, siteUrl);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f4efe2" />
+    <meta name="theme-color" content="#01847f" />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex,nofollow,noarchive" />}
     <link rel="canonical" href={canonicalURL} />
@@ -61,6 +62,11 @@ const ogImageURL = new URL(image, siteUrl);
         const root = document.documentElement;
         root.classList.add('has-js');
         const STORAGE_KEY = 'rippleshe:themeMode';
+        const THEME_META_COLOR = {
+          blossom: '#01847f',
+          poster: '#1e1e1e',
+          night: '#0b0c10',
+        };
 
         function naturalPhaseOf(date) {
           const hour = date.getHours();
@@ -73,7 +79,8 @@ const ogImageURL = new URL(image, siteUrl);
         function getMode() {
           try {
             const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved === 'paper' || saved === 'night' || saved === 'auto') return saved;
+            if (saved === 'paper') return 'blossom';
+            if (saved === 'blossom' || saved === 'poster' || saved === 'night' || saved === 'auto') return saved;
           } catch {}
           return 'auto';
         }
@@ -82,9 +89,8 @@ const ogImageURL = new URL(image, siteUrl);
           const now = new Date();
           const mode = getMode();
           const naturalPhase = naturalPhaseOf(now);
-          const phaseOverride = root.dataset.devPhaseOverride;
-          const phase = phaseOverride || (mode === 'night' ? 'night' : mode === 'paper' ? 'day' : naturalPhase);
-          const theme = phase === 'night' ? 'night' : 'paper';
+          const phase = mode === 'night' ? 'night' : mode === 'auto' ? naturalPhase : 'day';
+          const theme = mode === 'auto' ? (naturalPhase === 'night' ? 'night' : 'blossom') : mode;
 
           root.dataset.themeMode = mode;
           root.dataset.theme = theme;
@@ -92,17 +98,17 @@ const ogImageURL = new URL(image, siteUrl);
 
           const metaTheme = document.querySelector('meta[name="theme-color"]');
           if (metaTheme) {
-            metaTheme.setAttribute('content', theme === 'night' ? '#142531' : '#f4efe2');
+            metaTheme.setAttribute('content', THEME_META_COLOR[theme] || '#01847f');
           }
           window.dispatchEvent(new CustomEvent('rippleshe:timechange', { detail: { mode, theme, phase } }));
         }
 
         window.__ripplesheTheme = {
           getMode,
+          getTheme: () => root.dataset.theme || 'blossom',
           setMode(mode) {
-            const next = mode === 'paper' || mode === 'night' ? mode : 'auto';
+            const next = mode === 'blossom' || mode === 'poster' || mode === 'night' ? mode : 'auto';
             try { localStorage.setItem(STORAGE_KEY, next); } catch {}
-            delete root.dataset.devPhaseOverride;
             applyTheme();
           },
           refresh: applyTheme,
@@ -122,5 +128,6 @@ const ogImageURL = new URL(image, siteUrl);
     <main id="content"><slot /></main>
     <Footer />
     <GlobalImageViewer />
+    <CompassPalette />
   </body>
 </html>

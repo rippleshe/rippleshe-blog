@@ -9,6 +9,7 @@ const OUT_DIR = path.join(ROOT, 'public', 'fonts');
 const FONT_JOBS = [
   { src: 'LXGWNeoZhiSong.ttf', out: 'lxgw-neozhisong.woff', kind: 'cjk' },
   { src: 'LXGWWenKai-Regular.ttf', out: 'lxgw-wenkai.woff', kind: 'cjk' },
+  { src: 'SourceHanSansSC-Light.otf', out: 'source-han-sans-light.woff', kind: 'cjk' },
   { src: 'EBGaramond-Regular.otf', out: 'eb-garamond-regular.woff', kind: 'latin' },
   { src: 'EBGaramond-Italic.otf', out: 'eb-garamond-italic.woff', kind: 'latin' },
   { src: 'EBGaramond-Bold.otf', out: 'eb-garamond-bold.woff', kind: 'latin' },
@@ -42,8 +43,8 @@ async function gatherCorpusText() {
   chunks.push(
     '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
     '.,;:!?\'\"()[]{}<>/-_=+*&^%$#@~`|\\',
-    '，。、；：？！“”‘’（）【】《》〈〉「」『』—…·～℃％',
-    '一二三四五六七八九十〇零百千万年月日时分秒春秋冬夏昼夜晨暮纸墨水澜涟漪芳洲藏册造物关于留字来客簿首页',
+    '，。、；：？！“”‘’（）【】《》〈〉「」『』—…·～℃％★↗←→▾',
+    '一二三四五六七八九十〇零百千万年月日时分秒春秋冬夏昼夜晨暮佘硕湖南师范大学桃花坪岳麓山风雪水澜涟漪文章影像聊聊首页绿粉红青紫黑天时翻面胶片明信片签诗漫游',
   );
   const chars = new Set();
   for (const chunk of chunks) {

@@ -8,10 +8,14 @@
     </div>
     <button class="photo-viewer-nav" id="global-viewer-prev" type="button" aria-label="上一张">←</button>
     <figure class="photo-viewer-figure">
-      <img id="global-viewer-img" src="" alt="" />
+      <img
+        id="global-viewer-img"
+        src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        alt=""
+      />
       <figcaption>
         <div>
-          <span class="seal-glyph" id="global-viewer-seal" aria-hidden="true">影</span>
+          <span class="seal-glyph" id="global-viewer-seal" aria-hidden="true">佘</span>
           <div>
             <b id="global-viewer-title">图像</b>
             <time id="global-viewer-time"></time>
@@ -123,7 +127,7 @@
           title: el.getAttribute('data-lightbox-title') || el.querySelector('img')?.getAttribute('alt') || '',
           desc: el.getAttribute('data-lightbox-desc') || '',
           date: el.getAttribute('data-lightbox-meta') || '',
-          seal: el.getAttribute('data-lightbox-seal') || '影',
+          seal: el.getAttribute('data-lightbox-seal') || '佘',
         }));
         activeIndex = Math.max(0, groupElements.indexOf(target));
       } else {
@@ -132,7 +136,7 @@
           title: target.getAttribute('data-lightbox-title') || target.getAttribute('alt') || '',
           desc: target.getAttribute('data-lightbox-desc') || '',
           date: target.getAttribute('data-lightbox-meta') || '',
-          seal: target.getAttribute('data-lightbox-seal') || '图',
+          seal: target.getAttribute('data-lightbox-seal') || '佘',
         }];
       }
 

@@ -16,6 +16,8 @@ export type LibraryItem = {
   width?: number;
   height?: number;
   display?: 'cover' | 'contain';
+  location?: string;
+  note?: string;
 };
 
 export const allLibraryItems = [...(libraryData.items as LibraryItem[])].sort(

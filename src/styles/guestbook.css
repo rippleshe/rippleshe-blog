@@ -1,25 +1,31 @@
-/* Guestbook Chat Channel & Private Owner Folio — semantic tokens for both paper & night themes */
-
-.guestbook-page {
-  padding-block: clamp(2.5rem, 5vw, 4.5rem) var(--space-10);
-}
+/* 聊聊频道 · 纸面流水对话与主人后台 */
 
 .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
+  margin: -1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
+  border: 0;
+}
+
+.guestbook-page {
+  padding-block: clamp(2rem, 4.5vw, 3.75rem) var(--space-10);
+  display: grid;
+  gap: var(--space-6);
 }
 
 .guestbook-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) auto;
-  gap: var(--space-8);
-  align-items: end;
-  padding-bottom: var(--space-6);
-  border-bottom: 1px solid var(--rule-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding-bottom: var(--space-5);
+  border-bottom: 2px solid var(--ink);
 }
 
 .guestbook-header h1 {
@@ -27,377 +33,415 @@
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: var(--text-display);
-  line-height: 1.12;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .guestbook-header p {
   margin: var(--space-3) 0 0;
   max-width: 40rem;
   color: var(--ink-soft);
-  font-size: var(--text-base);
-  line-height: 1.75;
+  font-family: var(--font-kai);
+  font-size: var(--text-lg);
+  line-height: 1.7;
 }
 
 .guestbook-counts {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: flex-end;
-  gap: var(--space-6);
+  gap: var(--space-5);
+  flex-shrink: 0;
 }
 
 .guestbook-counts span {
-  display: flex;
+  display: inline-flex;
   align-items: baseline;
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 
 .guestbook-counts b {
   font-family: var(--font-serif);
-  font-weight: 400;
+  font-weight: 700;
   font-size: var(--text-2xl);
+  color: var(--seal);
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  line-height: 1;
 }
 
 .guestbook-counts small {
-  color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
+  color: var(--ink-muted);
 }
 
-.chat-room {
-  margin-top: var(--space-6);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--bg-elevated);
-  overflow: hidden;
-}
-
+/* 频道状态带 · 满幅专色条，确保“旁听中 / 在线”高反差清晰可见 */
 .chat-room-bar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
-  padding: 0.75rem var(--space-5);
-  border-bottom: 1px solid var(--rule);
-  background: var(--bg-wash);
+  padding: var(--space-3) var(--space-5);
+  background: var(--bg-band);
+  color: var(--ink-on-band-body);
+  border-radius: var(--radius);
 }
 
 .chat-channel-name {
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  color: var(--ink);
+  font-weight: 500;
+  color: var(--ink-on-band);
+  letter-spacing: 0.01em;
 }
 
 #guestbook-session-mark {
-  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.9rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
+  color: var(--ink-on-band-body);
+}
+
+/* 拆掉旧双层外框，改为开放编辑式对话流 + 底部书写桌 */
+.chat-room {
+  display: grid;
+  gap: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .guestbook-wall {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  min-height: 12rem;
+  display: grid;
+  gap: 0;
+  border-top: 2px solid var(--ink);
 }
 
 .guest-note {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--bg);
-  transition: border-color 160ms var(--ease);
+  display: grid;
+  gap: 0.65rem;
+  padding: var(--space-5) var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  transition: background-color 160ms var(--ease);
 }
 
 .guest-note:hover {
-  border-color: var(--rule-strong);
+  background: var(--bg-wash);
 }
 
 .guest-note-top {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
 }
 
 .guest-note-identity {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.guest-note-identity > div {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-}
-
-.guestbook-avatar,
-.guest-note-avatar {
-  display: grid;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--seal) 48%, transparent);
-  border-radius: 50%;
-  background: var(--bg-elevated);
-  color: var(--seal);
-  font-family: var(--font-kai);
-}
-
-.guest-note-avatar {
-  width: 2.15rem;
-  height: 2.15rem;
-  font-size: var(--text-sm);
-  flex-shrink: 0;
+  gap: 0.75rem;
 }
 
 .guest-note-identity b {
-  font-weight: 500;
-  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  margin-right: 0.45rem;
 }
 
 .guest-note-identity small {
-  color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.guest-note-avatar,
+.guestbook-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: var(--radius);
+  font-family: var(--font-kai);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.guestbook-avatar {
+  background: var(--seal);
+  color: var(--seal-ink);
+}
+
+.guest-note-0 .guest-note-avatar {
+  background: var(--accent-solid);
+  color: var(--accent-ink);
+}
+
+.guest-note-1 .guest-note-avatar {
+  background: var(--bg-recessed);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+}
+
+.guest-note-2 .guest-note-avatar {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.guest-note-3 .guest-note-avatar {
+  background: var(--seal);
+  color: var(--seal-ink);
+}
+
+.guest-note-4 .guest-note-avatar {
+  background: var(--bg-elevated);
+  color: var(--accent);
+  border: 1px solid var(--accent);
 }
 
 .guest-note-index {
-  color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
 }
 
 .guest-note-body {
   margin: 0;
-  padding-left: 2.9rem;
+  padding-left: 3.05rem;
+  max-width: var(--measure);
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: 1.82;
+  color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--ink);
-  font-size: var(--text-base);
-  line-height: 1.75;
 }
 
 .guest-note-foot {
-  padding-left: 2.9rem;
-  color: var(--ink-muted);
-  font-size: var(--text-xs);
+  padding-left: 3.05rem;
+  font-family: var(--font-kai);
+  font-size: var(--text-sm);
+  color: var(--accent);
 }
 
 .guestbook-wall-empty {
-  padding: var(--space-8) var(--space-4);
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--radius);
-  text-align: center;
+  margin: 0;
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-kai);
+  font-size: var(--text-lg);
   color: var(--ink-muted);
-  font-size: var(--text-sm);
-  margin: 0;
+  line-height: 1.7;
 }
 
+/* 书写台与登录区 */
 .chat-composer-dock {
-  border-top: 1px solid var(--rule);
-  padding: var(--space-5);
-  background: var(--bg-wash);
+  display: grid;
 }
 
-.guestbook-signed-out {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
+.guestbook-signed-out,
+.guestbook-signed-in {
+  display: grid;
   gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--bg-recessed);
+  border-top: 2px solid var(--ink);
+  border-radius: var(--radius);
 }
 
-.guestbook-signed-out p {
+.guestbook-signed-out p,
+.guestbook-profile-greeting {
   margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
+  font-family: var(--font-kai);
+  font-size: var(--text-base);
+  line-height: 1.7;
+  color: var(--ink);
 }
 
 .guestbook-signed-out small {
   display: block;
   margin-top: 0.25rem;
-  color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
+  color: var(--ink-muted);
+  line-height: 1.6;
 }
 
 .guestbook-entry-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
-  flex-shrink: 0;
 }
 
 .guestbook-profile-strip {
-  display: grid;
-  grid-template-columns: 2.75rem 1fr auto;
-  gap: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding-bottom: var(--space-3);
-  margin-bottom: var(--space-3);
-  border-bottom: 1px solid var(--rule);
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.guestbook-avatar {
-  width: 2.75rem;
-  height: 2.75rem;
-  font-size: 1.1rem;
+.guestbook-profile-strip > div {
+  margin-right: auto;
 }
 
 .guestbook-profile-strip b {
   display: block;
-  font-weight: 500;
-  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--ink);
 }
 
-.guestbook-profile-strip p {
-  margin: 0.1rem 0 0;
-  color: var(--ink-muted);
-  font-size: var(--text-xs);
+.guestbook-composer {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule-strong);
 }
 
-.guestbook-composer textarea {
+#guestbook-message {
   width: 100%;
-  min-height: 5.5rem;
-  padding: var(--space-3);
+  min-height: 6.25rem;
+  padding: 0.75rem 0.9rem;
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--bg-elevated);
   color: var(--ink);
-  resize: vertical;
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
   line-height: 1.75;
+  resize: vertical;
+  transition: border-color 160ms var(--ease);
+}
+
+#guestbook-message:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+#guestbook-message:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .composer-bar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
-  margin-top: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 #guestbook-message-status {
-  color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
+  color: var(--ink-muted);
 }
 
-/* Auth dialog */
+/* 来客验证弹窗 */
 .guestbook-auth {
-  width: min(34rem, calc(100vw - 2rem));
-  max-width: none;
+  width: min(32rem, calc(100vw - 1.5rem));
+  max-height: 88dvh;
   margin: auto;
   padding: 0;
-  border: 0;
-  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
   color: var(--ink);
-  overscroll-behavior: contain;
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
 }
 
 .guestbook-auth::backdrop {
   background: var(--backdrop);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(4px);
 }
 
 .guestbook-auth-sheet {
   position: relative;
-  padding: var(--space-6);
-  background: var(--bg-elevated);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-modal);
+  display: grid;
+  max-height: 88dvh;
+  overflow-y: auto;
 }
 
 .guestbook-auth-close {
   position: absolute;
-  right: 1rem;
-  top: 0.9rem;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 1.1rem;
+  top: var(--space-3);
+  right: var(--space-3);
+  min-width: 2.1rem;
+  min-height: 2.1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1;
   cursor: pointer;
+}
+
+.guestbook-auth-close:hover {
+  border-color: var(--ink);
+  background: var(--bg-wash);
 }
 
 .guestbook-auth-title {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  padding: var(--space-5) var(--space-10) var(--space-4) var(--space-5);
+  background: var(--bg-recessed);
+  border-bottom: 1px solid var(--rule-strong);
 }
 
 .guestbook-auth-title h2 {
   margin: 0;
   font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: var(--text-xl);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--ink);
 }
 
 .guestbook-auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin: var(--space-5) 0 var(--space-3);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule-strong);
+  background: var(--bg);
 }
 
 .guestbook-auth-tabs button {
+  min-height: 2.75rem;
   border: 0;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
   background: transparent;
-  padding: 0.65rem;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   cursor: pointer;
+  transition: color 150ms var(--ease), border-color 150ms var(--ease);
 }
 
 .guestbook-auth-tabs button.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--seal);
 }
 
 .guestbook-auth-form {
   display: grid;
   gap: var(--space-3);
-}
-
-.guestbook-auth-form[hidden] {
-  display: none;
-}
-
-.guestbook-auth-form label {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.guestbook-auth-form label > span {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.guestbook-auth-form label small {
-  color: var(--ink-muted);
-  font-size: var(--text-xs);
-}
-
-.guestbook-auth-form input {
-  width: 100%;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--ink);
+  padding: var(--space-5);
 }
 
 .guestbook-auth-pair {
@@ -406,214 +450,231 @@
   gap: var(--space-3);
 }
 
-.guestbook-auth-status {
-  min-height: 1.4rem;
-  margin: 0.25rem 0 0;
-  color: var(--seal);
-  font-size: var(--text-xs);
-}
-
-/* Owner folio (/visitors/) */
-.visitors-page {
-  padding-block: clamp(2.5rem, 5vw, 4.5rem) var(--space-10);
-}
-
-.visitors-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.8fr);
-  gap: var(--space-8);
-  align-items: start;
-  padding-bottom: var(--space-6);
-  border-bottom: 1px solid var(--rule-strong);
-}
-
-.visitors-hero h1 {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: var(--text-display);
-}
-
-.visitors-hero p {
-  color: var(--ink-soft);
-}
-
-.visitors-key-card {
-  padding: var(--space-5);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--bg-elevated);
-  display: grid;
-  gap: var(--space-3);
-}
-
-.visitors-key-card label {
+.guestbook-auth-form label {
   display: grid;
   gap: 0.35rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
   color: var(--ink-soft);
-  font-size: var(--text-sm);
 }
 
-.visitors-key-card input {
-  padding: 0.5rem 0.7rem;
+.guestbook-auth-form input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--ink);
-}
-
-.visitors-key-card button {
-  min-height: 2.35rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--bg);
-  cursor: pointer;
-}
-
-.visitors-key-card p {
-  margin: 0;
-  color: var(--seal);
-  font-size: var(--text-xs);
-}
-
-.visitors-dashboard[hidden] {
-  display: none;
-}
-
-.visitors-dashboard {
-  padding-top: var(--space-8);
-}
-
-.visitors-summary {
-  display: flex;
-  gap: var(--space-8);
-  margin-bottom: var(--space-6);
-}
-
-.visitors-summary span {
-  display: grid;
-}
-
-.visitors-summary b {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: var(--text-2xl);
-  color: var(--accent);
-}
-
-.visitors-summary small {
-  color: var(--ink-muted);
-  font-size: var(--text-xs);
-}
-
-.visitors-table-wrap {
-  overflow-x: auto;
-}
-
-.visitors-table {
-  width: 100%;
-  border-collapse: collapse;
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
 }
 
-.visitors-table th {
-  text-align: left;
-  font-weight: 500;
-  color: var(--ink-muted);
-  font-size: var(--text-xs);
-  padding: 0.65rem;
-  border-bottom: 1px solid var(--rule-strong);
+.guestbook-auth-form input:focus {
+  outline: none;
+  border-color: var(--ink);
 }
 
-.visitors-table td {
+.guestbook-auth-status,
+#guestbook-register-status,
+#guestbook-login-status {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--accent);
+  min-height: 1.25rem;
+}
+
+/* 主人来客簿后台 (/visitors/) */
+#visitors-app {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-5);
+}
+
+#visitors-key-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--bg-recessed);
+  border-top: 2px solid var(--ink);
+  border-radius: var(--radius);
+  max-width: 34rem;
+}
+
+#visitors-key-card label {
+  display: grid;
+  gap: 0.35rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
+#visitors-key-card input {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.visitors-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+#visitors-dashboard {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.visitors-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background: var(--bg-band);
+  color: var(--ink-on-band-body);
+  border-radius: var(--radius);
+}
+
+.visitors-stats span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+}
+
+.visitors-stats b {
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  color: var(--ink-on-band);
+  font-variant-numeric: tabular-nums;
+}
+
+.visitors-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-top: 2px solid var(--ink);
+}
+
+#visitors-app table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+#visitors-app th {
+  text-align: left;
+  padding: 0.75rem 0.65rem;
+  border-bottom: 1px solid var(--rule-strong);
+  color: var(--ink-muted);
+  font-weight: 500;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+#visitors-app td {
   padding: 0.85rem 0.65rem;
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
 }
 
-.visitors-table td b {
+#visitors-app td b {
   display: block;
-  font-weight: 500;
+  color: var(--ink);
 }
 
-.visitors-table td small {
+#visitors-app td small {
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
 
 .visitor-remove,
 .owner-message button {
-  border: 0;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
   background: transparent;
-  color: var(--seal);
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   cursor: pointer;
-  padding: 0.2rem 0.4rem;
 }
 
-.owner-messages {
-  margin-top: var(--space-8);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--rule-strong);
+.visitor-remove:hover,
+.owner-message button:hover:not(:disabled) {
+  border-color: var(--seal);
+  color: var(--seal);
+}
+
+#owner-message-list {
+  display: grid;
+  border-top: 2px solid var(--ink);
 }
 
 .owner-message {
   display: grid;
-  grid-template-columns: 4.5rem 12rem 1fr auto;
-  gap: var(--space-4);
+  grid-template-columns: 5.5rem minmax(11rem, 15rem) minmax(0, 1fr) auto;
   align-items: start;
-  padding: 1rem 0;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--rule);
 }
 
-.owner-message > span {
-  color: var(--seal);
+.owner-message span {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
+  color: var(--ink-muted);
 }
 
 .owner-message b {
   display: block;
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
 }
 
 .owner-message small {
-  color: var(--ink-muted);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
+  color: var(--ink-muted);
 }
 
 .owner-message p {
   margin: 0;
-  white-space: pre-wrap;
-  color: var(--ink-soft);
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: 1.7;
 }
 
-@media (max-width: 820px) {
-  .guestbook-header,
-  .visitors-hero {
+@media (max-width: 900px) {
+  .owner-message {
     grid-template-columns: 1fr;
-    gap: var(--space-4);
+    gap: var(--space-2);
   }
+}
 
+@media (max-width: 640px) {
   .guest-note-body,
   .guest-note-foot {
     padding-left: 0;
-  }
-
-  .guestbook-counts {
-    justify-content: flex-start;
   }
 
   .guestbook-auth-pair {
     grid-template-columns: 1fr;
   }
 
-  .owner-message {
-    grid-template-columns: 4rem 1fr auto;
-  }
-
-  .owner-message p {
-    grid-column: 2 / -1;
+  .chat-room-bar,
+  .guestbook-signed-out,
+  .guestbook-signed-in {
+    padding: var(--space-4);
   }
 }

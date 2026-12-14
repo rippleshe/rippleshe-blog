@@ -1,0 +1,101 @@
+---
+import { photos } from '../lib/library';
+import { site } from '../lib/site';
+import '../styles/compass.css';
+
+const photoRefs = photos.map((photo) => ({
+  id: photo.id,
+  title: photo.title,
+}));
+
+const initialQuote = site.home.quotes[0];
+---
+<dialog
+  id="compass-dialog"
+  class="compass-dialog"
+  aria-labelledby="compass-title"
+  data-photos={JSON.stringify(photoRefs)}
+  data-quotes={JSON.stringify(site.home.quotes)}
+>
+  <div class="compass-panel">
+    <div class="compass-head">
+      <h2 id="compass-title" class="compass-head-title">全站漫游尺</h2>
+      <div class="compass-head-actions">
+        <span class="compass-shortcut">↑↓ 选择 · Enter 前往 · Esc 关闭</span>
+        <button id="compass-close-btn" class="compass-close" type="button">关闭</button>
+      </div>
+    </div>
+
+    <div class="compass-search-wrap">
+      <span class="compass-search-mark" aria-hidden="true">/</span>
+      <label class="skip-link" for="compass-query">搜索文章或栏目</label>
+      <input
+        id="compass-query"
+        class="compass-search-input"
+        type="search"
+        placeholder="搜篇名、关键词，或选下方随手一翻……"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="compass-body">
+      <section aria-label="快速直达与检索结果">
+        <p id="compass-group-label" class="compass-group-label">栏目直达</p>
+        <ul id="compass-results" class="compass-results"></ul>
+        <p id="compass-empty" class="compass-empty" hidden>
+          没有翻到对应的篇名或字句，换个词试试，或点击下面随手抽一篇。
+        </p>
+      </section>
+
+      <section class="compass-serendipity" aria-label="随手一翻与摘录">
+        <a id="compass-quote-link" class="compass-quote-link" href={initialQuote?.href ?? '/garden/'}>
+          <span id="compass-quote-text">“{initialQuote?.text ?? ''}”</span>
+          <span id="compass-quote-source" class="compass-quote-source">{initialQuote?.source ?? ''}</span>
+        </a>
+        <div class="compass-action-row">
+          <button id="compass-quote-next" class="btn" type="button">换一句摘录</button>
+          <button id="compass-random-post" class="btn btn-primary" type="button">随手读一篇</button>
+          <button id="compass-random-photo" class="btn" type="button">抽一张影像</button>
+        </div>
+      </section>
+
+      <section aria-label="纸墨色卡切换">
+        <p class="compass-group-label">纸墨换色</p>
+        <div class="compass-themes" role="group" aria-label="主题色卡选择">
+          <button class="compass-theme-btn" type="button" data-compass-theme="auto" aria-pressed="true">
+            <span class="compass-chip-pair" aria-hidden="true">
+              <i style="background: var(--accent-solid);" />
+              <i style="background: var(--bg-recessed);" />
+            </span>
+            <span>天时随律</span>
+          </button>
+          <button class="compass-theme-btn" type="button" data-compass-theme="blossom" aria-pressed="false">
+            <span class="compass-chip-pair" aria-hidden="true">
+              <i style="background: #01847f;" />
+              <i style="background: #f9d2e4;" />
+            </span>
+            <span>桃坪绿粉</span>
+          </button>
+          <button class="compass-theme-btn" type="button" data-compass-theme="poster" aria-pressed="false">
+            <span class="compass-chip-pair" aria-hidden="true">
+              <i style="background: #f34718;" />
+              <i style="background: #1e1e1e;" />
+            </span>
+            <span>榴花玄青</span>
+          </button>
+          <button class="compass-theme-btn" type="button" data-compass-theme="night" aria-pressed="false">
+            <span class="compass-chip-pair" aria-hidden="true">
+              <i style="background: #c98eff;" />
+              <i style="background: #0b0c10;" />
+            </span>
+            <span>夜澜紫黑</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import '../scripts/compass';
+</script>
